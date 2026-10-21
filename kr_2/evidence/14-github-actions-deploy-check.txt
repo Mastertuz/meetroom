@@ -14,3 +14,9 @@ curl -sk https://localhost:8443/api/v1/rooms   -> {"rooms":[{"id":1,"name":"Ал
 Примечание: файл .deploy-state, прочитанный под пользователем devops (~/meetroom/.deploy-state, current=2.0.5-ssh), относится к старой копии каталога
 у devops, а не к стенду. Стенд лежит в /home/deploy/meetroom; его актуальное состояние показывают теги образов выше.
 nginx не пересоздаётся при выкладке (deploy.sh перезагружает его конфигурацию), поэтому его возраст больше, чем у app и backup.
+
+Состояние стенда (sudo cat /home/deploy/meetroom/.deploy-state на VM):
+current=2.0.7-4aa3ee6
+previous=2.0.6-ssh-deploy
+deployed_at=2026-10-21T21:48:11Z
+Время deployed_at совпадает с завершением смоук-теста в логе задания deploy (21:48:11), previous — релиз, выложенный ранее вручную по SSH.
