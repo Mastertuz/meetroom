@@ -78,8 +78,12 @@ services:
     volumes:
       - meetroom-data:/data
       - meetroom-backups:/backups
-    healthcheck:
-      disable: true
+    healthcheck:                                  # здоров, когда в томе есть хотя бы одна копия (первая делается сразу при старте)
+      test: ["CMD-SHELL", "ls /backups/meetroom-*.db >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 15s
     mem_limit: 128m
     pids_limit: 32
     depends_on:
