@@ -1,0 +1,9 @@
+%%{init: {'themeVariables': {'fontSize': '26px'}, 'flowchart': {'nodeSpacing': 40, 'rankSpacing': 60, 'htmlLabels': false}}}%%
+flowchart LR
+    I((Интернет)) -->|80, 443| F[Брандмауэр<br/>ufw]
+    F --> N[nginx<br/>TLS, HSTS,<br/>лимиты запросов]
+    N --> A[Приложение<br/>не root, ФС read-only,<br/>без capabilities]
+    A --- V[(Том БД)]
+    B[Резервные копии<br/>без сети, каждые 6 ч] --> V
+    B --> K[(Том копий)]
+    P[Prometheus<br/>только localhost] -->|метрики + токен| A

@@ -1,0 +1,54 @@
+### TLS: версии протокола
+openssl s_client -tls1_3: openssl s_client -tls1_2:     Protocol  : TLSv1.2
+openssl s_client -tls1_1: 80BFADFC01000000:error:0A0000BF:SSL routines:tls_setup_handshake:no protocols available:ssl/statem/statem_lib.c:156:
+openssl s_client -tls1: 80BFADFC01000000:error:0A0000BF:SSL routines:tls_setup_handshake:no protocols available:ssl/statem/statem_lib.c:156:
+
+### Заголовки ответа через nginx (HTTPS)
+HTTP/2 200 
+server: nginx
+date: Thu, 15 Oct 2026 17:43:26 GMT
+content-type: text/html; charset=utf-8
+content-length: 12115
+x-request-id: dbcc4c8438ef18a738e44a9d5d95cc05
+content-security-policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
+x-content-type-options: nosniff
+x-frame-options: DENY
+referrer-policy: no-referrer
+cross-origin-opener-policy: same-origin
+permissions-policy: camera=(), microphone=(), geolocation=()
+cache-control: no-cache
+accept-ranges: bytes
+last-modified: Thu, 15 Oct 2026 17:34:00 GMT
+etag: W/"2f53-1a140a0c340"
+strict-transport-security: max-age=31536000; includeSubDomains
+x-content-type-options: nosniff
+
+
+### Перенаправление HTTP → HTTPS
+HTTP/1.1 301 Moved Permanently
+Server: nginx
+Date: Thu, 15 Oct 2026 17:43:26 GMT
+
+### /metrics снаружи (через nginx) и изнутри (с токеном по внутренней сети)
+снаружи: 404
+изнутри без токена: wget: server returned error: HTTP/1.1 401 Unauthorized
+изнутри с токеном (первые строки): 
+# TYPE http_requests_total counter
+process_resident_memory_bytes 79126528
+meetroom_backup_age_seconds 69
+meetroom_users 1
+meetroom_rooms_active 4
+meetroom_bookings_active 0
+meetroom_cache_hits_total 0
+meetroom_cache_misses_total 1
+meetroom_schema_version 6
+
+### Резервные копии в томе
+total 216
+drwxr-xr-x    2 node     node          4096 Oct 15 20:42 .
+drwxr-xr-x    1 root     root          4096 Oct 15 20:40 ..
+-rw-r--r--    1 node     node        106496 Oct 15 20:40 meetroom-2026-10-15T17-40-59-252Z.db
+-rw-r--r--    1 node     node        106496 Oct 15 20:42 meetroom-2026-10-15T17-42-17-004Z.db
+
+### Rate limiting на входе (nginx: 5 запросов/мин, burst 10) — 15 попыток входа
+401 401 401 401 401 401 401 401 401 429 429 429 429 429 429 

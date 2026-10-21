@@ -1,0 +1,7 @@
+stateDiagram-v2
+    direction LR
+    [*] --> active: POST /bookings\n(проверки + транзакция)
+    active --> active: PATCH /bookings/{id}\nперенос, тема, участники
+    active --> cancelled: DELETE /bookings/{id}\nорганизатор или админ,\nдо начала встречи
+    cancelled --> [*]: хранится для истории
+    active --> [*]: прошла (остаётся в истории)

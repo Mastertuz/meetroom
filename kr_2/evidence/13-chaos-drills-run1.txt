@@ -1,0 +1,95 @@
+Стенд: https://localhost:8443, релиз 2.0.0
+
+==== D1. Аварийное завершение процесса приложения (kill -9 внутри контейнера, политика restart: unless-stopped) ====
+(node:35524) Warning: Setting the NODE_TLS_REJECT_UNAUTHORIZED environment variable to '0' makes TLS connections and HTTPS requests insecure by disabling certificate verification.
+(Use `node --trace-warnings ...` to show where the warning was created)
+    приложение снова готово
+[D1] итог опроса /api/ready: {"requests":35,"failed":0,"errorCodes":{},"longestOutageSeconds":0}
+    RestartCount=1 Status=running Health=starting
+
+==== D2. Остановка приложения на 95 с (проверка оповещения MeetRoomDown в Prometheus) ====
+(node:35540) Warning: Setting the NODE_TLS_REJECT_UNAUTHORIZED environment variable to '0' makes TLS connections and HTTPS requests insecure by disabling certificate verification.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ Container meetroom-app-1 Stopping 
+ Container meetroom-app-1 Stopped 
+    приложение остановлено, nginx отвечает: 504 (ожидается 502)
+    Prometheus, активные оповещения: [('MeetRoomDown', 'firing')]
+ Container meetroom-app-1 Starting 
+ Container meetroom-app-1 Started 
+    приложение снова готово
+[D2] итог опроса /api/ready: {"requests":133,"failed":91,"errorCodes":{"502":35,"ERR":56},"longestOutageSeconds":155.4}
+
+==== D3. Неудачный релиз 2.0.1-bad: ожидается автоматический откат на 2.0.0 ====
+    [20:51:32] Деплой релиза 2.0.1-bad (текущий: 2.0.0)
+    [20:51:32] Копия БД перед обновлением
+    {"t":"2026-10-15T17:51:32.818Z","backup":"/backups/meetroom-2026-10-15T17-51-32-813Z.db","verified":true,"pruned":0}
+    [20:51:32] Запуск контейнеров (ожидание healthcheck до 30 с)
+    dependency failed to start: container meetroom-app-1 has no healthcheck configured
+    app-1  | FATAL: нет обязательной настройки NEW_REQUIRED_SETTING
+    app-1  | FATAL: нет обязательной настройки NEW_REQUIRED_SETTING
+    app-1  | FATAL: нет обязательной настройки NEW_REQUIRED_SETTING
+    [20:51:33] ОТКАТ: релиз 2.0.1-bad не прошёл проверку
+    [20:51:33] Возвращаю релиз 2.0.0
+    Смоук-тест: https://localhost:8443
+      OK    GET /api/health = ok
+      OK    GET /api/ready = ready, схема применена
+      OK    GET /api/v1/rooms отдаёт список комнат
+      OK    заголовок HSTS присутствует (только для https)
+      OK    заголовок CSP от приложения проходит через nginx
+      OK    версия nginx не раскрывается
+      OK    /metrics снаружи закрыт (404)
+      OK    X-Request-Id возвращается клиенту
+      OK    HTTP перенаправляет на HTTPS (301)
+      OK    вход администратора выдаёт токен
+    Все проверки пройдены
+    [20:51:40] Откат выполнен, работает релиз 2.0.0
+[D3] длительность попытки деплоя и отката: 7.8 с; после этого работает: 2.0.0
+
+==== D4. Потеря БД и восстановление из копии ====
+    бронь создана: HTTP 201
+ Container meetroom-backup-run-ba4404bc7bf4 Creating 
+ Container meetroom-backup-run-ba4404bc7bf4 Created 
+    копия: {"t":"2026-10-15T17:51:40.610Z","backup":"/backups/meetroom-2026-10-15T17-51-40-607Z.db","verified":true,"pruned":0}
+ Container meetroom-nginx-1 Stopping 
+ Container meetroom-backup-1 Stopping 
+ Container meetroom-backup-1 Stopped 
+ Container meetroom-nginx-1 Stopped 
+ Container meetroom-app-1 Stopping 
+ Container meetroom-app-1 Stopped 
+ Container meetroom-app-run-d1d860e87891 Creating 
+ Container meetroom-app-run-d1d860e87891 Created 
+total 8
+drwxr-xr-x    2 node     node          4096 Oct 15 20:51 .
+drwxr-xr-x    1 root     root          4096 Oct 15 20:51 ..
+    после «аварии» приложение подняло пустую БД; броней у администратора: 0
+ Container meetroom-nginx-1 Stopping 
+ Container meetroom-backup-1 Stopping 
+ Container meetroom-backup-1 Stopped 
+ Container meetroom-nginx-1 Stopped 
+ Container meetroom-app-1 Stopping 
+ Container meetroom-app-1 Stopped 
+ Container meetroom-app-run-a758916b3b3f Creating 
+ Container meetroom-app-run-a758916b3b3f Created 
+    Восстановлено из /backups/meetroom-2026-10-15T17-51-40-607Z.db в /data/meetroom.db
+    после восстановления броней у администратора: 1 ['Важная встреча (учения D4)']
+[D4] время восстановления (RTO, от остановки до работающего сервиса с данными): 43.2 с
+
+==== D5. Плановое обновление до 2.0.2 (тот же код, новый тег): простой при выкладке ====
+(node:36416) Warning: Setting the NODE_TLS_REJECT_UNAUTHORIZED environment variable to '0' makes TLS connections and HTTPS requests insecure by disabling certificate verification.
+(Use `node --trace-warnings ...` to show where the warning was created)
+    [20:52:24] Деплой релиза 2.0.2 (текущий: 2.0.0)
+      OK    GET /api/health = ok
+      OK    GET /api/ready = ready, схема применена
+      OK    GET /api/v1/rooms отдаёт список комнат
+      OK    заголовок HSTS присутствует (только для https)
+      OK    заголовок CSP от приложения проходит через nginx
+      OK    версия nginx не раскрывается
+      OK    /metrics снаружи закрыт (404)
+      OK    X-Request-Id возвращается клиенту
+      OK    HTTP перенаправляет на HTTPS (301)
+      OK    вход администратора выдаёт токен
+    [20:52:33] Релиз 2.0.2 развёрнут успешно
+[D5] итог опроса /api/ready: {"requests":112,"failed":0,"errorCodes":{},"longestOutageSeconds":0}
+
+Итоговый релиз: 2.0.2
+DONE exit=0

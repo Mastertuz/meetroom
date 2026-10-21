@@ -1,0 +1,114 @@
+# MeetRoom 2.0 — продакшен-стенд:
+#   nginx (TLS, HSTS, лимиты, заголовки) → app (Node.js, только чтение ФС) → том с БД
+#   backup — сервис плановых копий БД; prometheus — мониторинг (профиль «monitoring»)
+# Запуск: ./deploy/deploy.sh <тег>   (или вручную: docker compose up -d --wait)
+
+name: meetroom
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "3" }   # ротация логов: не более 30 МБ на контейнер
+
+x-hardening: &hardening
+  cap_drop: [ALL]                               # у процессов нет Linux capabilities
+  security_opt: ["no-new-privileges:true"]
+  read_only: true                               # корневая ФС только для чтения
+  init: true                                    # tini как PID 1: корректная передача сигналов, нет «зомби»-процессов
+  restart: unless-stopped
+  logging: *logging
+
+services:
+  app:
+    <<: *hardening
+    image: ${MEETROOM_IMAGE:-meetroom}:${MEETROOM_TAG:-latest}
+    build:
+      context: .
+      args: { APP_VERSION: "${MEETROOM_TAG:-dev}" }
+    env_file: .env
+    environment:
+      TRUST_PROXY: "1"
+      DB_FILE: /data/meetroom.db
+      BACKUP_DIR: /backups
+    volumes:
+      - meetroom-data:/data
+      - meetroom-backups:/backups:ro
+    tmpfs: [/tmp]
+    expose: ["3000"]
+    mem_limit: 256m
+    cpus: 1.0
+    pids_limit: 128
+    stop_grace_period: 15s                      # приложение обрабатывает SIGTERM и закрывает БД корректно
+    networks: [backend]
+
+  nginx:
+    <<: *hardening
+    image: nginxinc/nginx-unprivileged:1.27-alpine
+    depends_on:
+      app: { condition: service_healthy }
+    ports:
+      - "${HTTP_PORT:-80}:8080"
+      - "${HTTPS_PORT:-443}:8443"
+    environment:
+      PUBLIC_HTTPS_PORT: "${HTTPS_PORT:-443}"
+      API_RATE: "${API_RATE:-20r/s}"            # лимит запросов к API с одного IP
+      API_BURST: "${API_BURST:-40}"
+    volumes:
+      - ./deploy/nginx/default.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./deploy/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./deploy/nginx/proxy.inc:/etc/nginx/proxy.inc:ro
+      - ./deploy/certs:/etc/nginx/certs:ro
+    tmpfs:
+      - /tmp
+      - /etc/nginx/conf.d:uid=101,gid=101         # сюда entrypoint кладёт конфиг из шаблона
+    mem_limit: 128m
+    pids_limit: 64
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/nginx-health"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+    networks: [backend, public]
+
+  backup:
+    <<: *hardening
+    image: ${MEETROOM_IMAGE:-meetroom}:${MEETROOM_TAG:-latest}
+    command: ["node", "scripts/backup.js", "/backups", "--every=${BACKUP_INTERVAL_SECONDS:-21600}", "--keep=${BACKUP_KEEP:-28}"]
+    environment:
+      DB_FILE: /data/meetroom.db
+    volumes:
+      - meetroom-data:/data
+      - meetroom-backups:/backups
+    healthcheck:
+      disable: true
+    mem_limit: 128m
+    pids_limit: 32
+    depends_on:
+      app: { condition: service_healthy }
+    network_mode: none                          # копиям БД сеть не нужна
+
+  prometheus:
+    <<: *hardening
+    profiles: [monitoring]
+    image: prom/prometheus:v2.55.1
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=15d
+      - --web.enable-lifecycle
+    ports:
+      - "127.0.0.1:9090:9090"                     # наружу не публикуется: только localhost / SSH-туннель
+    volumes:
+      - ./deploy/prometheus:/etc/prometheus:ro
+      - ./deploy/secrets/metrics_token:/run/secrets/metrics_token:ro
+      - prometheus-data:/prometheus
+    mem_limit: 256m
+    networks: [backend, public]
+
+networks:
+  backend:
+    internal: true                               # app и nginx общаются в сети без выхода наружу
+  public: {}
+
+volumes:
+  meetroom-data:
+  meetroom-backups:
+  prometheus-data:

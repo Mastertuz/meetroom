@@ -1,0 +1,18 @@
+flowchart LR
+    U([Сотрудник]) -->|логин, пароль| API
+    U -->|поиск комнат, брони,<br/>приглашения| API
+    ADM([Администратор]) -->|комнаты, оборудование| API
+    subgraph APP[Приложение MeetRoom]
+        API[REST API v1<br/>валидация, правила]
+        CACHE[(TTL-кэш<br/>в памяти)]
+        MAINT[Плановая очистка]
+    end
+    API <--> CACHE
+    API -->|транзакции| DB[(SQLite<br/>WAL)]
+    MAINT -->|удаляет устаревшее| DB
+    DB -->|VACUUM INTO<br/>каждые 6 ч| BK[(Копии БД<br/>28 штук)]
+    API -->|JSON-логи запросов<br/>без паролей| LOG[/Журнал контейнера/]
+    API -->|метрики Prometheus| MON[Prometheus]
+    BK -.->|восстановление| DB
+    classDef pii fill:#fde8e8,stroke:#b3261e,color:#1a2030;
+    class DB,BK pii;

@@ -1,0 +1,30 @@
+### Нагрузочный тест развёрнутого стенда (через nginx, TLS, лимит 20 r/s на IP в nginx для /api/)
+Стенд: https://localhost:8443, 20 клиентов, 8 с на сценарий
+
+┌─────────┬─────────────────────────────────────────┬──────────┬───────┬─────────┬─────────┬─────────┬────────┬──────────────┐
+│ (index) │ Сценарий                                │ Запросов │ RPS   │ p50, мс │ p95, мс │ p99, мс │ 200 OK │ Другие коды  │
+├─────────┼─────────────────────────────────────────┼──────────┼───────┼─────────┼─────────┼─────────┼────────┼──────────────┤
+│ 0       │ 'GET /api/health'                       │ 214245   │ 26781 │ '0.6'   │ '1.7'   │ '3.8'   │ 200    │ '429×214045' │
+│ 1       │ 'GET /api/v1/rooms'                     │ 210329   │ 26291 │ '0.6'   │ '1.7'   │ '4.0'   │ 161    │ '429×210168' │
+│ 2       │ 'GET /api/v1/rooms?equipment=projector' │ 205133   │ 25642 │ '0.6'   │ '1.9'   │ '4.1'   │ 137    │ '429×204996' │
+│ 3       │ 'GET статика (index.html)'              │ 40706    │ 5088  │ '2.8'   │ '4.8'   │ '34.0'  │ 40706  │ '—'          │
+└─────────┴─────────────────────────────────────────┴──────────┴───────┴─────────┴─────────┴─────────┴────────┴──────────────┘
+
+### Образ
+meetroom:2.0.4 246MB
+
+### Prometheus: целевые узлы и запросы
+target http://app:3000/metrics up
+sum(rate(http_requests_total[1m])) => [('', '767.4086')]
+sum by (status) (increase(http_requests_total[5m])) => [('200', '42006.84'), ('429', '0')]
+histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{route="/api/v1/rooms"}[1m]))) => [('', '0.00475')]
+meetroom_backup_age_seconds => [('', '61')]
+process_resident_memory_bytes => [('', '82382848')]
+
+### Правила
+MeetRoomDown inactive ok
+MeetRoomHighErrorRate inactive ok
+MeetRoomSlowResponses inactive ok
+MeetRoomManyAuthFailures inactive ok
+MeetRoomBackupStale inactive ok
+MeetRoomHighMemory inactive ok

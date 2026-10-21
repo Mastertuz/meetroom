@@ -1,0 +1,64 @@
+# Виртуальные хосты MeetRoom. Переменные ${...} подставляет entrypoint образа nginx (envsubst);
+# переменные nginx ($host, $uri) он не трогает.
+
+upstream meetroom_app {
+    server app:3000;
+    keepalive 32;
+}
+
+# Ограничения: частота запросов к API и число одновременных соединений с одного адреса
+limit_req_zone  $binary_remote_addr zone=api:10m   rate=${API_RATE};   # по умолчанию 20r/s на IP
+limit_req_zone  $binary_remote_addr zone=login:10m rate=5r/m;
+limit_conn_zone $binary_remote_addr zone=perip:10m;
+limit_req_status 429;
+limit_conn_status 429;
+
+# HTTP: только проверка здоровья и перенаправление на HTTPS
+server {
+    listen 8080 default_server;
+    server_name _;
+
+    location = /nginx-health { access_log off; default_type text/plain; return 200 "ok\n"; }
+    # для Let's Encrypt (certbot --webroot): подтверждение владения доменом идёт по HTTP
+    location /.well-known/acme-challenge/ { root /tmp/acme; }
+    location / { return 301 https://$host:${PUBLIC_HTTPS_PORT}$request_uri; }
+}
+
+server {
+    listen 8443 ssl default_server;
+    http2 on;
+    server_name _;
+    client_max_body_size 16k;
+    limit_conn perip 50;
+
+    ssl_certificate     /etc/nginx/certs/tls.crt;
+    ssl_certificate_key /etc/nginx/certs/tls.key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_prefer_server_ciphers off;
+    ssl_session_cache shared:SSL:10m;
+    ssl_session_timeout 1h;
+    ssl_session_tickets off;
+
+    # HSTS: браузер запомнит, что сайт работает только по HTTPS (после проверки на боевом домене можно добавить preload)
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    # Заголовки приложения (CSP, X-Frame-Options, nosniff и др.) проходят насквозь; здесь — только то, что относится к транспорту
+
+    # Метрики и спецификацию Prometheus забирает по внутренней сети напрямую из app — снаружи путь закрыт
+    location = /metrics { return 404; }
+
+    # Строже лимит на вход и регистрацию: перебор паролей
+    location ~ ^/api(/v1)?/auth/(login|register)$ {
+        limit_req zone=login burst=10 nodelay;
+        include /etc/nginx/proxy.inc;
+    }
+
+    location /api/ {
+        limit_req zone=api burst=${API_BURST} nodelay;
+        include /etc/nginx/proxy.inc;
+        proxy_read_timeout 15s;
+    }
+
+    location / {
+        include /etc/nginx/proxy.inc;
+    }
+}

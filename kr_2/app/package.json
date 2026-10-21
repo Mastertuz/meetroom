@@ -1,0 +1,29 @@
+{
+  "name": "meetroom",
+  "version": "2.0.0",
+  "description": "MeetRoom 2.0 — монолитное веб-приложение для бронирования переговорных комнат (этап 2: REST API v1, миграции, эксплуатация)",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test \"tests/unit/*.test.js\" \"tests/integration/*.test.js\"",
+    "test:unit": "node --test \"tests/unit/*.test.js\"",
+    "test:integration": "node --test \"tests/integration/*.test.js\"",
+    "test:load": "node tests/load/load.js",
+    "coverage": "node --test --experimental-test-coverage \"tests/unit/*.test.js\" \"tests/integration/*.test.js\"",
+    "test:load:remote": "node tests/load/remote.js",
+    "backup": "node scripts/backup.js",
+    "restore": "node scripts/restore.js",
+    "maintenance": "node scripts/maintenance.js",
+    "lint:openapi": "ruby -ryaml -e 'YAML.load_file(\"docs/openapi.yaml\"); puts \"openapi.yaml: OK\"'",
+    "check:contrast": "node scripts/contrast-check.js"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "express": "^5.2.1"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=22.13"
+  }
+}

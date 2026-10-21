@@ -1,0 +1,19 @@
+%%{init: {'theme': 'neutral', 'sequence': {'actorFontSize': 26, 'messageFontSize': 24, 'noteFontSize': 24, 'actorMargin': 80, 'messageMargin': 38, 'width': 260, 'height': 60}}}%%
+sequenceDiagram
+    participant O as Оператор / CI
+    participant S as deploy.sh
+    participant D as Docker Compose
+    participant T as smoke.sh
+    O->>S: deploy.sh 2.0.1
+    S->>D: копия БД, затем up --wait (2.0.1)
+    alt контейнер не стал healthy
+        D-->>S: ошибка
+        S->>D: up --wait (прежний тег 2.0.0)
+        S->>T: смоук-тест
+        T-->>S: 10 из 10 проверок
+        S-->>O: откат выполнен
+    else всё в порядке
+        S->>T: смоук-тест
+        T-->>S: проверки пройдены
+        S-->>O: релиз активен
+    end

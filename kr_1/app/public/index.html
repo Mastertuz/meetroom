@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MeetRoom — бронирование переговорных</title>
+  <link rel="stylesheet" href="/style.css?v=1.0.1">
+  <script src="/app.js?v=1.0.1" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">MeetRoom</div>
+    <nav id="nav" class="hidden">
+      <button class="tab active" data-view="rooms">Комнаты</button>
+      <button class="tab" data-view="my">Мои брони</button>
+      <button class="tab hidden" data-view="admin" id="adminTab">Администрирование</button>
+    </nav>
+    <div id="userBox" class="user hidden">
+      <span id="userName"></span>
+      <button id="logoutBtn" class="link">Выйти</button>
+    </div>
+  </header>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <main>
+    <!-- Вход / регистрация -->
+    <section id="authView" class="card narrow">
+      <h1>Вход в систему</h1>
+      <div class="switch">
+        <button id="showLogin" class="tab active" type="button">Вход</button>
+        <button id="showRegister" class="tab" type="button">Регистрация</button>
+      </div>
+      <form id="authForm" novalidate>
+        <label class="hidden" id="nameField">Имя
+          <input name="name" autocomplete="name" maxlength="100">
+        </label>
+        <label>Email
+          <input name="email" type="email" autocomplete="username" required maxlength="254">
+        </label>
+        <label>Пароль
+          <input name="password" type="password" autocomplete="current-password" required minlength="8" maxlength="128">
+        </label>
+        <p class="hint hidden" id="pwdHint">Не менее 8 символов, буквы и цифры.</p>
+        <button type="submit" class="primary" id="authSubmit">Войти</button>
+      </form>
+    </section>
+
+    <!-- Комнаты и бронирование -->
+    <section id="roomsView" class="hidden">
+      <div class="card">
+        <h2>Поиск комнаты</h2>
+        <form id="searchForm" class="grid-form">
+          <label>Дата <input type="date" name="date" required></label>
+          <label>С <input type="time" name="from" step="900" value="10:00" required></label>
+          <label>До <input type="time" name="to" step="900" value="11:00" required></label>
+          <label>Мин. мест <input type="number" name="minCapacity" min="1" max="500" value="1"></label>
+          <label class="check"><input type="checkbox" name="projector"> Нужен проектор</label>
+          <label class="check"><input type="checkbox" name="onlyFree" checked> Только свободные</label>
+          <button class="primary" type="submit">Найти</button>
+        </form>
+      </div>
+      <div id="roomList" class="rooms"></div>
+    </section>
+
+    <!-- Мои бронирования -->
+    <section id="myView" class="hidden">
+      <div class="card">
+        <h2>Мои бронирования</h2>
+        <label class="check"><input type="checkbox" id="showAll"> Показать прошедшие и отменённые</label>
+        <div class="table-wrap"><table class="table">
+          <thead><tr><th>Комната</th><th>Тема</th><th>Дата</th><th>Время</th><th>Статус</th><th></th></tr></thead>
+          <tbody id="myBookings"></tbody>
+        </table></div>
+        <p id="myEmpty" class="muted hidden">Бронирований пока нет.</p>
+      </div>
+    </section>
+
+    <!-- Администрирование -->
+    <section id="adminView" class="hidden">
+      <div class="card">
+        <h2>Статистика</h2>
+        <div id="stats" class="stats"></div>
+        <div class="table-wrap"><table class="table">
+          <thead><tr><th>Комната</th><th>Активных броней</th><th>Забронировано, ч</th><th></th></tr></thead>
+          <tbody id="roomLoad"></tbody>
+        </table></div>
+      </div>
+      <div class="card">
+        <h2>Добавить комнату</h2>
+        <form id="roomForm" class="grid-form">
+          <label>Название <input name="name" required maxlength="100"></label>
+          <label>Мест <input name="capacity" type="number" min="1" max="500" required></label>
+          <label>Этаж <input name="floor" type="number" min="-5" max="100" required></label>
+          <label>Описание <input name="description" maxlength="500"></label>
+          <label class="check"><input type="checkbox" name="hasProjector"> Проектор</label>
+          <button class="primary" type="submit">Добавить</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <!-- Диалог бронирования -->
+  <dialog id="bookDialog">
+    <form id="bookForm" method="dialog">
+      <h2 id="bookTitle">Бронирование</h2>
+      <div id="schedule" class="schedule"></div>
+      <label>Тема встречи <input name="title" required maxlength="200"></label>
+      <div class="row">
+        <label>Дата <input type="date" name="date" required></label>
+        <label>С <input type="time" name="from" step="900" required></label>
+        <label>До <input type="time" name="to" step="900" required></label>
+      </div>
+      <p class="hint">Рабочие дни, 08:00–21:00, шаг 15 минут, от 15 минут до 4 часов.</p>
+      <div class="actions">
+        <button type="button" id="bookCancel">Закрыть</button>
+        <button type="submit" class="primary" value="ok">Забронировать</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

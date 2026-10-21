@@ -1,0 +1,27 @@
+Стенд: https://localhost:8443, релиз 2.0.2
+
+==== D1. Аварийное завершение процесса приложения (kill -9 внутри контейнера, политика restart: unless-stopped) ====
+(node:36586) Warning: Setting the NODE_TLS_REJECT_UNAUTHORIZED environment variable to '0' makes TLS connections and HTTPS requests insecure by disabling certificate verification.
+(Use `node --trace-warnings ...` to show where the warning was created)
+    приложение снова готово
+[D1] итог опроса /api/ready: {"requests":36,"failed":1,"errorCodes":{"ERR":1},"longestOutageSeconds":1.1}
+    RestartCount=2 Status=running Health=starting
+
+==== D5. Плановое обновление до 2.0.2 (тот же код, новый тег): простой при выкладке ====
+(node:36603) Warning: Setting the NODE_TLS_REJECT_UNAUTHORIZED environment variable to '0' makes TLS connections and HTTPS requests insecure by disabling certificate verification.
+(Use `node --trace-warnings ...` to show where the warning was created)
+    [20:53:51] Деплой релиза 2.0.2 (текущий: 2.0.2)
+      OK    GET /api/health = ok
+      OK    GET /api/ready = ready, схема применена
+      OK    GET /api/v1/rooms отдаёт список комнат
+      OK    заголовок HSTS присутствует (только для https)
+      OK    заголовок CSP от приложения проходит через nginx
+      OK    версия nginx не раскрывается
+      OK    /metrics снаружи закрыт (404)
+      OK    X-Request-Id возвращается клиенту
+      OK    HTTP перенаправляет на HTTPS (301)
+      OK    вход администратора выдаёт токен
+    [20:53:53] Релиз 2.0.2 развёрнут успешно
+[D5] итог опроса /api/ready: {"requests":59,"failed":0,"errorCodes":{},"longestOutageSeconds":0}
+
+Итоговый релиз: 2.0.2

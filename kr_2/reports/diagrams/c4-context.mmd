@@ -1,0 +1,11 @@
+flowchart TB
+    EMP([Сотрудник<br/>ищет и бронирует комнаты]) --> MR
+    ADM([Администратор<br/>комнаты, оборудование,<br/>статистика]) --> MR
+    OPS([Эксплуатация<br/>мониторинг, копии]) --> MR
+    MR[[Система MeetRoom<br/>бронирование переговорных]]
+    MR -. будущее .-> MAIL[Почтовый сервер<br/>e-mail-уведомления]
+    MR -. будущее .-> CAL[Корпоративный календарь<br/>Exchange / Google]
+    MR -. будущее .-> SSO[Корпоративный SSO<br/>LDAP / OIDC]
+    style MAIL stroke-dasharray: 4 4
+    style CAL stroke-dasharray: 4 4
+    style SSO stroke-dasharray: 4 4

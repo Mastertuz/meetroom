@@ -1,0 +1,23 @@
+sequenceDiagram
+    autonumber
+    participant O as Оператор / CI
+    participant S as deploy.sh
+    participant D as Docker Compose
+    participant T as smoke.sh
+    O->>S: deploy.sh 2.0.1
+    S->>S: проверка .env, сертификата, compose config
+    S->>D: сборка образа 2.0.1
+    S->>D: backup.js: копия БД перед обновлением
+    S->>D: up -d --wait (тег 2.0.1)
+    alt контейнер не стал healthy за WAIT секунд
+        D-->>S: ошибка
+        S->>D: up -d --wait (предыдущий тег 2.0.0)
+        S->>T: смоук-тест
+        T-->>S: все проверки пройдены
+        S-->>O: ОТКАТ выполнен, код возврата 1
+    else стал healthy
+        D-->>S: ok
+        S->>T: смоук-тест (HTTPS, заголовки, вход, метрики закрыты)
+        T-->>S: результат
+        S-->>O: релиз развёрнут, .deploy-state обновлён
+    end

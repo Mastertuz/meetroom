@@ -1,0 +1,33 @@
+### 100 000 броней
+
+Объём данных: {"users":2001,"rooms":54,"bookings":100000,"booking_participants":131244,"room_equipment":139}
+Заполнение: 100000 броней за 3.3 с (30529 вставок/с, с триггером проверки пересечений)
+Размер файла БД: 19.9 МБ (209 байт на бронь с индексами и участниками)
+Период данных: 2024-01-01 … 2025-07-23
+
+| Запрос | p50, мс | p95, мс | План выполнения |
+|---|---|---|---|
+| Проверка пересечения при создании брони | 0.046 | 0.051 | SEARCH bookings USING COVERING INDEX idx_bookings_room_time (room_id=? AND start_at<?) |
+| Мои брони (предстоящие), 1 пользователь | 0.039 | 0.053 | SEARCH b USING INDEX idx_bookings_user_start (user_id=?) | SEARCH r USING INTEGER PRIMARY KEY (rowid=?) |
+| Расписание комнаты на день | 0.003 | 0.005 | SEARCH b USING INDEX idx_bookings_room_time (room_id=? AND start_at>? AND start_at<?) | SEARCH u USING INTEGER PRIMARY KEY (rowid=?) |
+| Поиск свободных комнат на интервал (с фильтром по оборудованию) | 0.699 | 0.741 | SEARCH r USING COVERING INDEX idx_rooms_active_capacity (is_active=? AND capacity>?) | CORRELATED SCALAR SUBQUERY 1 | SEARCH e USING COVERING INDEX sqlite_autoindex_equipment_1 (code=?) | SEARCH re USING COVERING INDEX idx_room_equipment_eq (equipment_id=? AND room_id=?) | CORRELATED SCALAR SUBQUERY 2 | SEARCH b USING COVERING INDEX idx_bookings_room_time (room_id=? AND start_at<?) |
+| Мои приглашения (участник) | 0.042 | 0.053 | SEARCH p USING COVERING INDEX idx_participants_user (user_id=?) | SEARCH b USING INTEGER PRIMARY KEY (rowid=?) | USE TEMP B-TREE FOR ORDER BY |
+| Счётчик непрочитанных уведомлений | 0.001 | 0.001 | SEARCH notifications USING COVERING INDEX idx_notifications_user (user_id=? AND is_read=?) |
+| Статистика загрузки (представление v_room_load, полный проход по броням) | 23.533 | 23.852 | CO-ROUTINE v_room_load | SEARCH r USING INDEX idx_rooms_active_capacity (is_active=?) | SEARCH b USING COVERING INDEX idx_bookings_room_time (room_id=?) LEFT-JOIN | USE TEMP B-TREE FOR GROUP BY | SCAN v_room_load | USE TEMP B-TREE FOR ORDER BY |
+
+### 1 000 000 броней
+
+Объём данных: {"users":10001,"rooms":104,"bookings":1000000,"booking_participants":1319805,"room_equipment":264}
+Заполнение: 1000000 броней за 136.7 с (7318 вставок/с, с триггером проверки пересечений)
+Размер файла БД: 197.8 МБ (207 байт на бронь с индексами и участниками)
+Период данных: 2024-01-01 … 2032-02-03
+
+| Запрос | p50, мс | p95, мс | План выполнения |
+|---|---|---|---|
+| Проверка пересечения при создании брони | 0.049 | 0.056 | SEARCH bookings USING COVERING INDEX idx_bookings_room_time (room_id=? AND start_at<?) |
+| Мои брони (предстоящие), 1 пользователь | 0.094 | 0.110 | SEARCH b USING INDEX idx_bookings_user_start (user_id=?) | SEARCH r USING INTEGER PRIMARY KEY (rowid=?) |
+| Расписание комнаты на день | 0.006 | 0.009 | SEARCH b USING INDEX idx_bookings_room_time (room_id=? AND start_at>? AND start_at<?) | SEARCH u USING INTEGER PRIMARY KEY (rowid=?) |
+| Поиск свободных комнат на интервал (с фильтром по оборудованию) | 0.748 | 0.832 | SEARCH r USING COVERING INDEX idx_rooms_active_capacity (is_active=? AND capacity>?) | CORRELATED SCALAR SUBQUERY 1 | SEARCH e USING COVERING INDEX sqlite_autoindex_equipment_1 (code=?) | SEARCH re USING COVERING INDEX idx_room_equipment_eq (equipment_id=? AND room_id=?) | CORRELATED SCALAR SUBQUERY 2 | SEARCH b USING COVERING INDEX idx_bookings_room_time (room_id=? AND start_at<?) |
+| Мои приглашения (участник) | 0.129 | 0.152 | SEARCH p USING COVERING INDEX idx_participants_user (user_id=?) | SEARCH b USING INTEGER PRIMARY KEY (rowid=?) | USE TEMP B-TREE FOR ORDER BY |
+| Счётчик непрочитанных уведомлений | 0.001 | 0.001 | SEARCH notifications USING COVERING INDEX idx_notifications_user (user_id=? AND is_read=?) |
+| Статистика загрузки (представление v_room_load, полный проход по броням) | 273.198 | 275.300 | CO-ROUTINE v_room_load | SEARCH r USING INDEX idx_rooms_active_capacity (is_active=?) | SEARCH b USING COVERING INDEX idx_bookings_room_time (room_id=?) LEFT-JOIN | USE TEMP B-TREE FOR GROUP BY | SCAN v_room_load | USE TEMP B-TREE FOR ORDER BY |

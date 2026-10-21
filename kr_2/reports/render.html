@@ -1,0 +1,43 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Рендер диаграмм</title>
+<body style="font-family:system-ui"><h3>Рендер диаграмм Mermaid → PNG</h3><pre id="log"></pre><div id="stage" style="position:absolute;left:-99999px"></div>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
+<script>
+const log = (m) => { document.getElementById('log').textContent += m + '\n'; };
+mermaid.initialize({
+  startOnLoad: false, theme: 'neutral', securityLevel: 'loose',
+  fontFamily: 'Arial, Helvetica, sans-serif',
+  flowchart: { htmlLabels: false, useMaxWidth: false, curve: 'basis' },
+  sequence: { useMaxWidth: false }, er: { useMaxWidth: false }, gantt: { useMaxWidth: false },
+  journey: { useMaxWidth: false }, state: { useMaxWidth: false },
+});
+async function toPng(svgText, scale = 2) {
+  const doc = new DOMParser().parseFromString(svgText, 'image/svg+xml');
+  const svg = doc.documentElement;
+  let w = parseFloat(svg.getAttribute('width')), h = parseFloat(svg.getAttribute('height'));
+  const vb = (svg.getAttribute('viewBox') || '').split(/[ ,]+/).map(Number);
+  if (!(w > 0 && h > 0) || String(svg.getAttribute('width')).includes('%')) { w = vb[2]; h = vb[3]; }
+  svg.setAttribute('width', w); svg.setAttribute('height', h);
+  svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+  const url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
+  const img = new Image();
+  await new Promise((ok, bad) => { img.onload = ok; img.onerror = () => bad(new Error('svg load failed')); img.src = url; });
+  const c = document.createElement('canvas'); c.width = Math.ceil(w * scale); c.height = Math.ceil(h * scale);
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.scale(scale, scale); g.drawImage(img, 0, 0, w, h);
+  return new Promise((ok) => c.toBlob(ok, 'image/png'));
+}
+(async () => {
+  const names = await (await fetch('/list')).json();
+  for (const n of names) {
+    try {
+      const src = await (await fetch('/d/' + n)).text();
+      const svg = src.trim().startsWith('<svg') ? src : (await mermaid.render('g_' + n.replace(/\W/g, '_'), src)).svg;
+      const blob = await toPng(svg);
+      const r = await fetch('/save/' + n, { method: 'POST', body: blob });
+      log(n + ': ' + (await r.text()));
+    } catch (e) { log(n + ': ОШИБКА ' + e.message); }
+  }
+  log('ГОТОВО');
+})();
+</script>

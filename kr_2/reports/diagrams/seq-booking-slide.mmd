@@ -1,0 +1,17 @@
+%%{init: {'theme': 'neutral', 'sequence': {'actorFontSize': 26, 'messageFontSize': 24, 'noteFontSize': 24, 'actorMargin': 90, 'messageMargin': 38, 'width': 300, 'height': 60, 'boxMargin': 12}}}%%
+sequenceDiagram
+    participant C as Клиент
+    participant A as Приложение
+    participant D as БД
+    C->>A: POST /bookings, ключ K1
+    A->>D: ключ K1 есть?
+    D-->>A: нет
+    A->>D: транзакция: бронь, участники, уведомления
+    A-->>C: 201 Created
+    Note over C,A: ответ потерян из-за обрыва сети
+    C->>A: повтор POST с тем же ключом K1
+    A->>D: ключ K1 есть?
+    D-->>A: да, тело то же
+    A-->>C: 201 + Idempotent-Replay, брони не дублируются
+    C->>A: тот же ключ K1, другое тело
+    A-->>C: 422 IDEMPOTENCY_KEY_REUSED

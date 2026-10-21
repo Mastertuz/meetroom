@@ -1,0 +1,47 @@
+groups:
+  - name: meetroom
+    rules:
+      - alert: MeetRoomDown
+        expr: up{job="meetroom"} == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "MeetRoom недоступен"
+          description: "Prometheus не может получить метрики приложения более 1 минуты."
+
+      - alert: MeetRoomHighErrorRate
+        expr: |
+          sum(rate(http_requests_total{status=~"5.."}[5m]))
+            / clamp_min(sum(rate(http_requests_total[5m])), 1e-9) > 0.05
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: "Более 5% запросов завершаются ошибкой 5xx"
+
+      - alert: MeetRoomSlowResponses
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{route!~".*/auth/(login|register)"}[5m]))) > 0.5
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "p95 времени ответа выше 500 мс (без входа/регистрации — они намеренно медленные из-за scrypt)"
+
+      - alert: MeetRoomManyAuthFailures
+        expr: sum(increase(http_requests_total{route=~".*/auth/login",status="401"}[10m])) > 50
+        labels: { severity: warning }
+        annotations:
+          summary: "Более 50 неудачных входов за 10 минут — возможен подбор паролей"
+
+      - alert: MeetRoomBackupStale
+        expr: meetroom_backup_age_seconds > 2 * 21600 or meetroom_backup_age_seconds < 0
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: "Резервная копия БД старше 12 часов или отсутствует"
+
+      - alert: MeetRoomHighMemory
+        expr: process_resident_memory_bytes > 200 * 1024 * 1024
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "Процесс использует более 200 МБ (лимит контейнера 256 МБ)"

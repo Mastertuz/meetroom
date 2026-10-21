@@ -1,0 +1,13 @@
+flowchart TB
+    DEV([git push<br/>или тег v*]) --> T[test<br/>113 тестов<br/>OpenAPI, контраст<br/>npm audit]
+    DEV --> P[prometheus-rules<br/>promtool test]
+    T --> I[image<br/>сборка<br/>Trivy<br/>стенд + смоук]
+    P --> I
+    I --> PUB[публикация<br/>в реестр]
+    PUB --> OK{ручное<br/>подтверждение}
+    OK --> DEP[deploy.sh<br/>по SSH]
+    DEP --> BK[копия БД]
+    BK --> UP[up --wait]
+    UP --> SM{смоук-<br/>тест}
+    SM -->|ошибка| RB[откат на<br/>прошлый тег]
+    SM -->|успех| DONE([релиз<br/>активен])

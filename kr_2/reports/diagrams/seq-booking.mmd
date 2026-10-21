@@ -1,0 +1,24 @@
+sequenceDiagram
+    autonumber
+    participant C as Клиент
+    participant N as nginx
+    participant A as Приложение
+    participant D as SQLite
+    C->>N: POST /api/v1/bookings<br/>Authorization, Idempotency-Key: K1
+    N->>A: проксирование (X-Request-Id)
+    A->>A: JWT, лимит запросов,<br/>валидация, правила времени
+    A->>D: SELECT ключ K1 для пользователя
+    D-->>A: нет записи
+    A->>D: BEGIN IMMEDIATE
+    A->>D: проверка комнаты, лимита, вместимости, пересечений
+    A->>D: INSERT booking + участники + уведомления
+    D-->>A: COMMIT
+    A->>D: сохранить ответ под ключом K1
+    A-->>C: 201 Created + Location
+    Note over C,A: Ответ потерян из-за обрыва сети
+    C->>N: повтор POST с тем же K1 и телом
+    N->>A: проксирование
+    A->>D: SELECT ключ K1 → найден, хэш тела совпал
+    A-->>C: 201 + Idempotent-Replay: true (без второй брони)
+    C->>N: POST с K1, но другим телом
+    A-->>C: 422 IDEMPOTENCY_KEY_REUSED

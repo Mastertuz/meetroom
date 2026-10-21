@@ -1,0 +1,30 @@
+### docker compose ps
+NAME                IMAGE                                     STATUS                    PORTS
+meetroom-app-1      meetroom:2.0.0                            Up 52 seconds (healthy)   3000/tcp
+meetroom-backup-1   meetroom:2.0.0                            Up 46 seconds             
+meetroom-nginx-1    nginxinc/nginx-unprivileged:1.27-alpine   Up 46 seconds (healthy)   0.0.0.0:8080->8080/tcp, [::]:8080->8080/tcp, 0.0.0.0:8443->8443/tcp, [::]:8443->8443/tcp
+
+### Пользователь и привилегии процесса приложения
+uid=1000(node) gid=1000(node) groups=1000(node)
+CapEff:	0000000000000000
+CapBnd:	0000000000000000
+NoNewPrivs:	1
+
+### Попытка записи в корневую ФС (ожидается отказ)
+touch: /app/hack.txt: Read-only file system
+touch: /etc/hack: Read-only file system
+запись в /data разрешена
+
+### Параметры безопасности контейнеров (docker inspect)
+/meetroom-app-1: ReadonlyRootfs=true CapDrop=[ALL] SecurityOpt=[no-new-privileges:true] Memory=268435456 NanoCpus=1000000000 PidsLimit=128 NetworkMode=meetroom_backend User=node RestartPolicy=unless-stopped
+/meetroom-nginx-1: ReadonlyRootfs=true CapDrop=[ALL] SecurityOpt=[no-new-privileges:true] Memory=134217728 NanoCpus=0 PidsLimit=64 NetworkMode=meetroom_backend User=101 RestartPolicy=unless-stopped
+/meetroom-backup-1: ReadonlyRootfs=true CapDrop=[ALL] SecurityOpt=[no-new-privileges:true] Memory=134217728 NanoCpus=0 PidsLimit=32 NetworkMode=none User=node RestartPolicy=unless-stopped
+
+### Размер образа
+meetroom:2.0.0 246MB
+
+### Потребление ресурсов
+NAME                CPU %     MEM USAGE / LIMIT   PIDS
+meetroom-nginx-1    0.00%     11.84MiB / 128MiB   11
+meetroom-backup-1   0.00%     11.64MiB / 128MiB   7
+meetroom-app-1      0.00%     21.05MiB / 256MiB   11

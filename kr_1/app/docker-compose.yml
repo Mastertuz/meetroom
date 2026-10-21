@@ -1,0 +1,31 @@
+# Развёртывание: nginx (обратный прокси, gzip, кэш статики) + приложение + том для БД
+services:
+  app:
+    build: .
+    env_file: .env
+    environment:
+      TRUST_PROXY: "1"
+    volumes:
+      - meetroom-data:/data
+    restart: unless-stopped
+    expose:
+      - "3000"
+    read_only: true            # ФС контейнера только для чтения, запись — только в том /data
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+
+  nginx:
+    image: nginx:1.27-alpine
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - "80:80"
+    volumes:
+      - ./deploy/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    restart: unless-stopped
+
+volumes:
+  meetroom-data:

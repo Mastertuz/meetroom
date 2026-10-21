@@ -1,0 +1,39 @@
+### Проверка provision-ubuntu.sh в чистом контейнере Ubuntu 24.04 (без systemd/ядра: пропущены ufw, службы, пакеты)
+Unable to find image 'ubuntu:24.04' locally
+24.04: Pulling from library/ubuntu
+90812e242c93: Pulling fs layer
+d840120f5ea1: Download complete
+90812e242c93: Download complete
+90812e242c93: Pull complete
+Digest: sha256:534baea6a22c03a63003dbc8dbe78fe34bc0d7e595d9a9dc9834884ff530eb55
+Status: Downloaded newer image for ubuntu:24.04
+--- прогон 1 (MODE=systemd)
+== Пользователь deploy (без пароля, вход только по ключу)
+== Ужесточение SSH (drop-in: не трогаем основной sshd_config)
+sshd -t: конфигурация корректна
+== fail2ban: блокировка подбора SSH-паролей
+== sysctl: защита сетевого стека
+== systemd-вариант: пользователь сервиса и каталоги
+Положите код в /opt/meetroom/app (npm ci --omit=dev), настройки — в /etc/meetroom/meetroom.env (права 640), затем:
+  systemctl daemon-reload && systemctl enable --now meetroom meetroom-backup.timer meetroom-maintenance.timer
+== Готово. Проверьте вход по ключу в ДРУГОМ окне, прежде чем закрывать текущую сессию.
+--- прогон 2: идемпотентность (ключ не дублируется)
+строк в authorized_keys: 1
+--- права
+700 deploy /home/deploy/.ssh
+600 deploy /home/deploy/.ssh/authorized_keys
+750 root /etc/meetroom
+750 meetroom /var/backups/meetroom
+--- итоговый sshd (drop-in применяется поверх основного конфига)
+maxauthtries 3
+permitrootlogin no
+passwordauthentication no
+x11forwarding no
+allowtcpforwarding local
+allowusers deploy
+--- systemd-analyze verify для юнитов
+  meetroom.service: проверен
+  meetroom-backup.service: проверен
+  meetroom-maintenance.service: проверен
+  meetroom-backup.timer: проверен
+  meetroom-maintenance.timer: проверен

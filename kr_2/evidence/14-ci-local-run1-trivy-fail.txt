@@ -1,0 +1,74 @@
+
+[1m▶ 1/7 Тесты и покрытие[0m
+ℹ tests 107
+ℹ pass 107
+ℹ fail 0
+ℹ tests              |        |          |         | 
+ℹ all files          |  98.76 |    92.63 |   97.04 | 
+
+[1m▶ 2/7 OpenAPI и контраст[0m
+openapi.yaml: OK
+Все пары проходят WCAG AA
+
+[1m▶ 3/7 Аудит зависимостей[0m
+found 0 vulnerabilities
+
+[1m▶ 4/7 Синтаксис shell-скриптов[0m
+  OK deploy/deploy.sh
+  OK deploy/drills.sh
+  OK deploy/gen-selfsigned.sh
+  OK deploy/init-env.sh
+  OK deploy/provision-ubuntu.sh
+  OK deploy/rollback.sh
+  OK deploy/smoke.sh
+  OK scripts/api-tour.sh
+  OK scripts/ci-local.sh
+
+[1m▶ 5/7 Правила оповещений (promtool)[0m
+  SUCCESS
+
+
+[1m▶ 6/7 Сборка образа и сканирование[0m
+sha256:1d8848cdb79704b072ed9056fa14338787ae4ecb40b8dda4b475c1477dd20603
+Unable to find image 'aquasec/trivy:0.58.1' locally
+0.58.1: Pulling from aquasec/trivy
+c3e947780732: Pulling fs layer
+db5364c9464b: Pulling fs layer
+9986a736f7d3: Pulling fs layer
+080b27379b48: Pulling fs layer
+c3e947780732: Download complete
+9986a736f7d3: Download complete
+9986a736f7d3: Pull complete
+db5364c9464b: Download complete
+db5364c9464b: Pull complete
+080b27379b48: Download complete
+c3e947780732: Pull complete
+080b27379b48: Pull complete
+Digest: sha256:ab70a02200597efa04748f210f793936eb647cbcdb0ea69cc30b226d6f5a22c7
+Status: Downloaded newer image for aquasec/trivy:0.58.1
+
+meetroom:ci-20261015205847 (alpine 3.24.2)
+==========================================
+Total: 0 (HIGH: 0, CRITICAL: 0)
+
+
+Node.js (node-pkg)
+==================
+Total: 3 (HIGH: 3, CRITICAL: 0)
+
+┌────────────────────────────────┬─────────────────┬──────────┬────────┬───────────────────┬──────────────────────────────┬─────────────────────────────────────────────────────────────┐
+│            Library             │  Vulnerability  │ Severity │ Status │ Installed Version │        Fixed Version         │                            Title                            │
+├────────────────────────────────┼─────────────────┼──────────┼────────┼───────────────────┼──────────────────────────────┼─────────────────────────────────────────────────────────────┤
+│ brace-expansion (package.json) │ CVE-2026-102276 │ HIGH     │ fixed  │ 5.0.9             │ 5.0.10, 3.0.7, 2.1.5, 1.1.19 │ brace-expansion: brace-expansion: Denial of Service via     │
+│                                │                 │          │        │                   │                              │ stack exhaustion from crafted brace patterns...             │
+│                                │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-102276                 │
+│                                ├─────────────────┤          │        │                   ├──────────────────────────────┼─────────────────────────────────────────────────────────────┤
+│                                │ CVE-2026-102278 │          │        │                   │ 5.0.11, 3.0.8, 2.1.6, 1.1.20 │ brace-expansion: brace-expansion: Denial of Service via     │
+│                                │                 │          │        │                   │                              │ uncontrolled recursion in nested brace patterns...          │
+│                                │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-102278                 │
+├────────────────────────────────┼─────────────────┤          │        ├───────────────────┼──────────────────────────────┼─────────────────────────────────────────────────────────────┤
+│ undici (package.json)          │ CVE-2026-19534  │          │        │ 6.28.0            │ 6.28.1, 7.29.1, 8.10.2       │ undici: undici: Denial of Service via unrequested WebSocket │
+│                                │                 │          │        │                   │                              │ subprotocol                                                 │
+│                                │                 │          │        │                   │                              │ https://avd.aquasec.com/nvd/cve-2026-19534                  │
+└────────────────────────────────┴─────────────────┴──────────┴────────┴───────────────────┴──────────────────────────────┴─────────────────────────────────────────────────────────────┘
+DONE exit=1

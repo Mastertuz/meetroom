@@ -1,0 +1,26 @@
+# Вариант развёртывания без Docker: systemd-сервис на Linux-сервере.
+# Установка:
+#   sudo useradd --system --home /opt/meetroom meetroom
+#   sudo cp -r app /opt/meetroom && cd /opt/meetroom && sudo -u meetroom npm ci --omit=dev
+#   sudo cp deploy/meetroom.service /etc/systemd/system/ && sudo systemctl enable --now meetroom
+[Unit]
+Description=MeetRoom — бронирование переговорных
+After=network.target
+
+[Service]
+Type=simple
+User=meetroom
+WorkingDirectory=/opt/meetroom
+EnvironmentFile=/opt/meetroom/.env
+ExecStart=/usr/bin/node src/server.js
+Restart=on-failure
+RestartSec=3
+# Ужесточение безопасности
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/meetroom
+
+[Install]
+WantedBy=multi-user.target

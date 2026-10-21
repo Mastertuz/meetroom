@@ -1,0 +1,132 @@
+# CI/CD MeetRoom: проверка → сборка и сканирование образа → публикация → выкладка на сервер (с ручным подтверждением).
+# Те же шаги можно выполнить локально: app/scripts/ci-local.sh
+name: ci
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/meetroom
+
+jobs:
+  test:
+    name: Тесты и статические проверки
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: kr_2/app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: kr_2/app/package-lock.json
+      - run: npm ci
+      - name: Модульные и интеграционные тесты, покрытие
+        run: npm run coverage
+      - name: Документация API валидна, контраст интерфейса соответствует WCAG AA
+        run: |
+          ruby -ryaml -e 'YAML.load_file("docs/openapi.yaml"); puts "openapi.yaml: OK"'
+          npm run check:contrast
+      - name: Уязвимости зависимостей (только прод)
+        run: npm audit --omit=dev --audit-level=high
+      - name: Синтаксис shell-скриптов
+        run: for f in deploy/*.sh; do bash -n "$f"; done
+      - name: Конфигурация compose валидна
+        run: |
+          ./deploy/init-env.sh
+          ./deploy/gen-selfsigned.sh localhost
+          docker compose config -q
+
+  prometheus-rules:
+    name: Правила оповещений
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: promtool test rules
+        run: |
+          docker run --rm --entrypoint promtool -v "$PWD/kr_2/app/deploy/prometheus:/etc/prometheus:ro" \
+            prom/prometheus:v2.55.1 test rules /etc/prometheus/alerts.test.yml
+
+  image:
+    name: "Образ: сборка, сканирование, дымовой тест"
+    runs-on: ubuntu-24.04
+    needs: [test, prometheus-rules]
+    permissions:
+      contents: read
+      packages: write
+    defaults:
+      run:
+        working-directory: kr_2/app
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: meta
+        run: |
+          # имя образа и тег должны быть в нижнем регистре и без «/» (в PR имя ветки вида 5/merge)
+          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/meetroom" >> "$GITHUB_ENV"
+          ref="${GITHUB_REF_NAME#v}"; ref="${ref//\//-}"
+          echo "version=${ref}-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+      - name: Сборка образа
+        run: docker build --build-arg APP_VERSION="${{ steps.meta.outputs.version }}" -t "$IMAGE:${{ steps.meta.outputs.version }}" .
+      - name: Сканирование образа на уязвимости (Trivy) — блокирует сборку при HIGH/CRITICAL с исправлением
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ${{ env.IMAGE }}:${{ steps.meta.outputs.version }}
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+      - name: Поднимаем стенд и гоняем смоук-тест
+        env:
+          MEETROOM_IMAGE: ${{ env.IMAGE }}
+          MEETROOM_TAG: ${{ steps.meta.outputs.version }}
+          HTTP_PORT: "8080"
+          HTTPS_PORT: "8443"
+        run: |
+          ./deploy/init-env.sh
+          ./deploy/gen-selfsigned.sh localhost
+          docker compose up -d --wait --wait-timeout 90 app nginx backup
+          ADMIN_PASSWORD="$(sed -n 's/^ADMIN_PASSWORD=//p' .env)" CURL_OPTS=-k \
+            ./deploy/smoke.sh https://localhost:8443 http://localhost:8080
+      - name: Логи при падении
+        if: failure()
+        run: docker compose logs --tail 100
+      - name: Публикация образа (только main и теги)
+        if: github.event_name == 'push'
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker push "$IMAGE:${{ steps.meta.outputs.version }}"
+
+  deploy:
+    name: Выкладка на сервер
+    runs-on: ubuntu-24.04
+    needs: image
+    if: startsWith(github.ref, 'refs/tags/v')
+    environment:
+      name: production            # в настройках репозитория включено ручное подтверждение
+      url: https://${{ vars.PUBLIC_HOST }}
+    steps:
+      - name: Выкладка по SSH с проверкой и автооткатом
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          HOST: ${{ vars.DEPLOY_HOST }}
+          KNOWN_HOSTS: ${{ vars.DEPLOY_KNOWN_HOSTS }}   # отпечаток сервера, чтобы не доверять первому подключению вслепую
+          VERSION: ${{ needs.image.outputs.version }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -o BatchMode=yes deploy@"$HOST" \
+            "cd /opt/meetroom && MEETROOM_IMAGE=$IMAGE docker compose pull app && ./deploy/deploy.sh $VERSION --no-build"

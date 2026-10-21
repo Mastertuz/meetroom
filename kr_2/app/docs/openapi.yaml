@@ -1,0 +1,518 @@
+openapi: 3.0.3
+info:
+  title: MeetRoom API
+  version: 2.0.0
+  description: |
+    REST API монолитного веб-приложения для бронирования переговорных комнат.
+
+    **Версионирование.** Актуальная версия — `/api/v1`. Прежние адреса `/api/*` работают как алиас
+    и возвращают заголовки `Deprecation: true` и `Link: <…>; rel="successor-version"`.
+
+    **Аутентификация.** JWT (HS256) в заголовке `Authorization: Bearer <token>`.
+
+    **Формат.** Только `application/json` (иначе 415/406). Время — локальное время офиса, `YYYY-MM-DDTHH:MM`.
+
+    **Ошибки.** Единый формат `{ "error": { "code", "message", "details?", "requestId" } }`.
+    `requestId` совпадает с заголовком `X-Request-Id` и попадает в журнал сервера.
+
+    **Пагинация.** Параметры `limit` и `offset`; в ответе блок `page`, заголовки `X-Total-Count` и `Link` (rel=next/prev).
+
+    **Условные запросы.** `GET /rooms/{id}` отдаёт `ETag`; `If-None-Match` → 304. `PATCH /rooms/{id}` принимает `If-Match` (412 при конфликте версий).
+
+    **Идемпотентность.** `POST /bookings` принимает `Idempotency-Key`: повтор с тем же ключом и телом вернёт сохранённый ответ с заголовком `Idempotent-Replay: true`.
+servers:
+  - url: /api/v1
+tags:
+  - name: auth
+  - name: rooms
+  - name: equipment
+  - name: bookings
+  - name: users
+  - name: notifications
+  - name: admin
+  - name: ops
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    Limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+    Offset: { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      description: Уникальный ключ запроса, 8–100 символов
+      schema: { type: string, minLength: 8, maxLength: 100 }
+  headers:
+    TotalCount: { description: Общее число элементов, schema: { type: integer } }
+    Link: { description: 'Ссылки на соседние страницы (RFC 8288)', schema: { type: string } }
+    ETag: { description: Версия представления ресурса, schema: { type: string, example: 'W/"room-2-v3"' } }
+  responses:
+    BadRequest: { description: Ошибка валидации, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Unauthorized: { description: Нужна авторизация, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Forbidden: { description: Недостаточно прав, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    NotFound: { description: Не найдено, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Conflict: { description: Конфликт данных, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    TooMany: { description: Превышен лимит запросов (заголовок Retry-After), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code: { type: string, example: BOOKING_OVERLAP }
+            message: { type: string, example: 'Комната занята с 10:00 до 11:00' }
+            details: { type: object }
+            requestId: { type: string, example: 3f0c9a52-6e1b-4a0e-9d52-0d6b1d1d2f10 }
+    Page:
+      type: object
+      properties:
+        limit: { type: integer }
+        offset: { type: integer }
+        total: { type: integer }
+    User:
+      type: object
+      properties:
+        id: { type: integer }
+        email: { type: string, format: email }
+        name: { type: string }
+        role: { type: string, enum: [user, admin] }
+    UserRef:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+    AuthResponse:
+      type: object
+      properties:
+        token: { type: string }
+        user: { $ref: '#/components/schemas/User' }
+    EquipmentItem:
+      type: object
+      properties:
+        code: { type: string, example: projector }
+        name: { type: string, example: Проектор }
+        quantity: { type: integer, example: 1 }
+    Equipment:
+      type: object
+      properties:
+        id: { type: integer }
+        code: { type: string }
+        name: { type: string }
+        roomsCount: { type: integer }
+    Room:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string, example: Бета }
+        capacity: { type: integer, example: 8 }
+        floor: { type: integer, example: 2 }
+        description: { type: string }
+        equipment: { type: array, items: { $ref: '#/components/schemas/EquipmentItem' } }
+        hasProjector: { type: boolean, deprecated: true, description: 'Устарело: используйте equipment' }
+        isActive: { type: boolean }
+        version: { type: integer }
+    RoomInput:
+      type: object
+      required: [name, capacity, floor]
+      properties:
+        name: { type: string, minLength: 2, maxLength: 100 }
+        capacity: { type: integer, minimum: 1, maximum: 500 }
+        floor: { type: integer, minimum: -5, maximum: 100 }
+        description: { type: string, maxLength: 500 }
+        equipment:
+          type: array
+          maxItems: 20
+          items:
+            type: object
+            required: [code]
+            properties:
+              code: { type: string }
+              quantity: { type: integer, minimum: 1, maximum: 100 }
+    Booking:
+      type: object
+      properties:
+        id: { type: integer }
+        roomId: { type: integer }
+        roomName: { type: string }
+        title: { type: string }
+        start: { type: string, example: '2026-09-22 10:00' }
+        end: { type: string, example: '2026-09-22 11:00' }
+        status: { type: string, enum: [active, cancelled] }
+        createdAt: { type: string }
+        organizer: { $ref: '#/components/schemas/UserRef' }
+        participants: { type: array, items: { $ref: '#/components/schemas/UserRef' } }
+        isOrganizer: { type: boolean }
+    BookingInput:
+      type: object
+      required: [roomId, title, start, end]
+      properties:
+        roomId: { type: integer, example: 2 }
+        title: { type: string, maxLength: 200, example: Планёрка }
+        start: { type: string, example: '2026-09-22T10:00' }
+        end: { type: string, example: '2026-09-22T11:00' }
+        participantIds: { type: array, maxItems: 20, items: { type: integer } }
+    BookingPatch:
+      type: object
+      minProperties: 1
+      properties:
+        roomId: { type: integer }
+        title: { type: string, maxLength: 200 }
+        start: { type: string, example: '2026-09-22T10:00' }
+        end: { type: string, example: '2026-09-22T11:00' }
+        participantIds: { type: array, maxItems: 20, items: { type: integer } }
+    Notification:
+      type: object
+      properties:
+        id: { type: integer }
+        type: { type: string, enum: [booking_invited, booking_cancelled, booking_rescheduled] }
+        message: { type: string }
+        bookingId: { type: integer, nullable: true }
+        isRead: { type: boolean }
+        createdAt: { type: string }
+security:
+  - bearer: []
+paths:
+  /auth/register:
+    post:
+      tags: [auth]
+      security: []
+      summary: Регистрация (роль всегда user)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, name, password]
+              properties:
+                email: { type: string, format: email }
+                name: { type: string }
+                password: { type: string, minLength: 8, description: 'Буквы и цифры' }
+      responses:
+        '201': { description: Создан, content: { application/json: { schema: { $ref: '#/components/schemas/AuthResponse' } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooMany' }
+  /auth/login:
+    post:
+      tags: [auth]
+      security: []
+      summary: Вход
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string }
+                password: { type: string }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/AuthResponse' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/TooMany' }
+  /auth/me:
+    get:
+      tags: [auth]
+      summary: Текущий пользователь
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { user: { $ref: '#/components/schemas/User' } } } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /rooms:
+    get:
+      tags: [rooms]
+      security: []
+      summary: Список комнат (фильтры, поиск, сортировка, пагинация)
+      parameters:
+        - { name: minCapacity, in: query, schema: { type: integer, minimum: 1, maximum: 500 } }
+        - { name: floor, in: query, schema: { type: integer } }
+        - { name: equipment, in: query, description: 'Коды через запятую; комната должна иметь всё перечисленное', schema: { type: string, example: 'projector,vc' } }
+        - { name: q, in: query, description: Поиск по названию и описанию, schema: { type: string, maxLength: 100 } }
+        - { name: sort, in: query, description: 'Поля: name, capacity, floor, id; «-» — по убыванию', schema: { type: string, example: '-capacity,name' } }
+        - { name: from, in: query, description: 'Только свободные в интервале (вместе с to)', schema: { type: string, example: '2026-09-22T10:00' } }
+        - { name: to, in: query, schema: { type: string, example: '2026-09-22T11:00' } }
+        - { $ref: '#/components/parameters/Limit' }
+        - { $ref: '#/components/parameters/Offset' }
+      responses:
+        '200':
+          description: OK
+          headers:
+            X-Total-Count: { $ref: '#/components/headers/TotalCount' }
+            Link: { $ref: '#/components/headers/Link' }
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  rooms: { type: array, items: { $ref: '#/components/schemas/Room' } }
+                  page: { $ref: '#/components/schemas/Page' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      tags: [rooms]
+      summary: Создать комнату (admin)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RoomInput' } } }
+      responses:
+        '201':
+          description: Создана
+          headers: { ETag: { $ref: '#/components/headers/ETag' }, Location: { schema: { type: string } } }
+          content: { application/json: { schema: { type: object, properties: { room: { $ref: '#/components/schemas/Room' } } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /rooms/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [rooms]
+      security: []
+      summary: Комната по id (ETag, поддерживает If-None-Match)
+      responses:
+        '200':
+          description: OK
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content: { application/json: { schema: { type: object, properties: { room: { $ref: '#/components/schemas/Room' } } } } }
+        '304': { description: Не изменялась }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [rooms]
+      summary: Изменить комнату (admin); If-Match защищает от потерянного обновления
+      parameters:
+        - { name: If-Match, in: header, schema: { type: string }, description: Значение ETag, полученное при чтении }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RoomInput' } } }
+      responses:
+        '200': { description: OK, headers: { ETag: { $ref: '#/components/headers/ETag' } }, content: { application/json: { schema: { type: object, properties: { room: { $ref: '#/components/schemas/Room' } } } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '412': { description: Версия ресурса устарела, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    delete:
+      tags: [rooms]
+      summary: Удалить комнату (мягкое удаление, admin)
+      responses:
+        '204': { description: Удалена }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /rooms/{id}/equipment:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    put:
+      tags: [rooms]
+      summary: Заменить набор оборудования комнаты (admin, идемпотентно)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [equipment]
+              properties:
+                equipment:
+                  type: array
+                  items: { type: object, required: [code], properties: { code: { type: string }, quantity: { type: integer } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { room: { $ref: '#/components/schemas/Room' } } } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /rooms/{id}/schedule:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [rooms]
+      summary: Занятость комнаты на день
+      parameters:
+        - { name: date, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        '200': { description: OK }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /equipment:
+    get:
+      tags: [equipment]
+      security: []
+      summary: Справочник оборудования
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { equipment: { type: array, items: { $ref: '#/components/schemas/Equipment' } } } } } } }
+    post:
+      tags: [equipment]
+      summary: Добавить оборудование (admin)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [code, name], properties: { code: { type: string, example: flipchart }, name: { type: string } } } } }
+      responses:
+        '201': { description: Создано }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /equipment/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    delete:
+      tags: [equipment]
+      summary: Удалить оборудование (admin); 409, если назначено комнатам
+      responses:
+        '204': { description: Удалено }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /bookings:
+    post:
+      tags: [bookings]
+      summary: Создать бронь (с участниками); поддерживает Idempotency-Key
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/BookingInput' } } }
+      responses:
+        '201':
+          description: Создана (или повтор с тем же ключом — тот же ответ и Idempotent-Replay)
+          headers: { Location: { schema: { type: string } } }
+          content: { application/json: { schema: { type: object, properties: { booking: { $ref: '#/components/schemas/Booking' } } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { description: Idempotency-Key использован с другим запросом, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /bookings/my:
+    get:
+      tags: [bookings]
+      summary: Мои брони (как организатора)
+      parameters:
+        - { name: all, in: query, description: Включая прошедшие и отменённые, schema: { type: boolean } }
+        - { $ref: '#/components/parameters/Limit' }
+        - { $ref: '#/components/parameters/Offset' }
+      responses:
+        '200': { description: OK, headers: { X-Total-Count: { $ref: '#/components/headers/TotalCount' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /bookings/invitations:
+    get:
+      tags: [bookings]
+      summary: Встречи, на которые меня пригласили
+      parameters:
+        - { $ref: '#/components/parameters/Limit' }
+        - { $ref: '#/components/parameters/Offset' }
+      responses:
+        '200': { description: OK }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /bookings/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [bookings]
+      summary: Бронь (организатор, участник или администратор)
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { booking: { $ref: '#/components/schemas/Booking' } } } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [bookings]
+      summary: Перенести или изменить бронь (организатор или администратор)
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/BookingPatch' } } }
+      responses:
+        '200': { description: OK }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      tags: [bookings]
+      summary: Отменить бронь
+      responses:
+        '204': { description: Отменена }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /users:
+    get:
+      tags: [users]
+      summary: Поиск сотрудников для приглашения (только id и имя, от 2 символов, до 10 результатов)
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string, minLength: 2 } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { users: { type: array, items: { $ref: '#/components/schemas/UserRef' } } } } } } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /notifications:
+    get:
+      tags: [notifications]
+      summary: Мои уведомления
+      parameters:
+        - { name: unread, in: query, schema: { type: boolean } }
+        - { $ref: '#/components/parameters/Limit' }
+        - { $ref: '#/components/parameters/Offset' }
+      responses:
+        '200': { description: 'OK, содержит счётчик unread', content: { application/json: { schema: { type: object, properties: { notifications: { type: array, items: { $ref: '#/components/schemas/Notification' } }, unread: { type: integer }, page: { $ref: '#/components/schemas/Page' } } } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /notifications/read-all:
+    post:
+      tags: [notifications]
+      summary: Пометить все прочитанными
+      responses:
+        '200': { description: OK }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /notifications/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    patch:
+      tags: [notifications]
+      summary: Пометить прочитанным
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [isRead], properties: { isRead: { type: boolean, enum: [true] } } } } }
+      responses:
+        '200': { description: OK }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /admin/stats:
+    get:
+      tags: [admin]
+      summary: Статистика загрузки (admin)
+      responses:
+        '200': { description: OK }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/audit:
+    get:
+      tags: [admin]
+      summary: Журнал аудита (admin)
+      parameters:
+        - { $ref: '#/components/parameters/Limit' }
+        - { $ref: '#/components/parameters/Offset' }
+      responses:
+        '200': { description: OK }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/db:
+    get:
+      tags: [admin]
+      summary: Состояние БД — версия схемы, объёмы, сроки хранения (admin)
+      responses:
+        '200': { description: OK }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/health:
+    servers: [{ url: / }]
+    get:
+      tags: [ops]
+      security: []
+      summary: Liveness — процесс жив
+      responses:
+        '200': { description: OK }
+  /api/ready:
+    servers: [{ url: / }]
+    get:
+      tags: [ops]
+      security: []
+      summary: Readiness — БД доступна, схема применена
+      responses:
+        '200': { description: Готов }
+        '503': { description: Не готов }
+  /metrics:
+    servers: [{ url: / }]
+    get:
+      tags: [ops]
+      summary: Метрики Prometheus (токен сборщика METRICS_TOKEN или JWT администратора)
+      responses:
+        '200': { description: 'text/plain; version=0.0.4' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }

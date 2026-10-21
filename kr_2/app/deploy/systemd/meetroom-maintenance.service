@@ -1,0 +1,16 @@
+[Unit]
+Description=MeetRoom — плановая очистка БД (аудит, ключи идемпотентности, уведомления)
+
+[Service]
+Type=oneshot
+User=meetroom
+Group=meetroom
+EnvironmentFile=/etc/meetroom/meetroom.env
+Environment=DB_FILE=/var/lib/meetroom/meetroom.db
+WorkingDirectory=/opt/meetroom/app
+ExecStart=/usr/bin/node scripts/maintenance.js
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/meetroom

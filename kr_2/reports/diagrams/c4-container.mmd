@@ -1,0 +1,9 @@
+flowchart TB
+    B[Браузер<br/>SPA: HTML + ES-модули] -->|HTTPS| NG[nginx<br/>TLS, лимиты]
+    NG --> MW
+    PR[Prometheus] -->|/metrics| MW
+    subgraph MON[Монолит MeetRoom]
+        direction LR
+        MW[Сквозные слои<br/>request-id, CORS, лимиты,<br/>JWT, метрики, ошибки] --> RT[Маршруты<br/>auth, rooms, equipment,<br/>bookings, users,<br/>notifications, admin] --> SV[Сервисы<br/>правила бронирования,<br/>уведомления,<br/>идемпотентность] --> DA[Доступ к данным<br/>миграции, транзакции,<br/>обслуживание]
+    end
+    DA --> DB[(SQLite<br/>файл на томе)]

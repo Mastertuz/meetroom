@@ -1,0 +1,92 @@
+
+[1m▶ 1/7 Тесты и покрытие[0m
+ℹ tests 113
+ℹ pass 113
+ℹ fail 0
+ℹ tests              |        |          |         | 
+ℹ all files          |  98.76 |    92.63 |   97.04 | 
+
+[1m▶ 2/7 OpenAPI и контраст[0m
+openapi.yaml: OK
+Все пары проходят WCAG AA
+
+[1m▶ 3/7 Аудит зависимостей[0m
+found 0 vulnerabilities
+
+[1m▶ 4/7 Синтаксис shell-скриптов[0m
+  OK deploy/deploy.sh
+  OK deploy/drills.sh
+  OK deploy/gen-selfsigned.sh
+  OK deploy/init-env.sh
+  OK deploy/provision-ubuntu.sh
+  OK deploy/rollback.sh
+  OK deploy/smoke.sh
+  OK scripts/api-tour.sh
+  OK scripts/ci-local.sh
+
+[1m▶ 5/7 Правила оповещений (promtool)[0m
+  SUCCESS
+
+
+[1m▶ 6/7 Сборка образа и сканирование[0m
+sha256:dad7d8536db9fa8d07c419d742ef44c0c57ac33fc8b36fbb3775662fff2c963a
+
+meetroom:ci-20261015212227 (alpine 3.24.2)
+==========================================
+Total: 0 (HIGH: 0, CRITICAL: 0)
+
+
+[1m▶ 7/7 Деплой во временный стенд и смоук-тест[0m
+ Network meetroom-ci_backend Creating 
+ Volume meetroom-ci_meetroom-data Creating 
+ Volume meetroom-ci_meetroom-data Creating 
+ Volume meetroom-ci_meetroom-backups Creating 
+ Volume meetroom-ci_meetroom-backups Creating 
+ Network meetroom-ci_public Creating 
+ Network meetroom-ci_public Creating 
+ Network meetroom-ci_backend Creating 
+ Volume meetroom-ci_meetroom-data Created 
+ Volume meetroom-ci_meetroom-data Created 
+ Volume meetroom-ci_meetroom-backups Created 
+ Volume meetroom-ci_meetroom-backups Created 
+ Network meetroom-ci_backend Created 
+ Network meetroom-ci_backend Created 
+ Container meetroom-ci-app-1 Creating 
+ Network meetroom-ci_public Created 
+ Network meetroom-ci_public Created 
+ Container meetroom-ci-app-1 Created 
+ Container meetroom-ci-backup-1 Creating 
+ Container meetroom-ci-nginx-1 Creating 
+ Container meetroom-ci-backup-1 Created 
+ Container meetroom-ci-nginx-1 Created 
+ Container meetroom-ci-app-1 Starting 
+ Container meetroom-ci-app-1 Started 
+ Container meetroom-ci-app-1 Waiting 
+ Container meetroom-ci-app-1 Waiting 
+ Container meetroom-ci-app-1 Healthy 
+ Container meetroom-ci-backup-1 Starting 
+ Container meetroom-ci-app-1 Healthy 
+ Container meetroom-ci-nginx-1 Starting 
+ Container meetroom-ci-backup-1 Started 
+ Container meetroom-ci-nginx-1 Started 
+ Container meetroom-ci-nginx-1 Waiting 
+ Container meetroom-ci-backup-1 Waiting 
+ Container meetroom-ci-app-1 Waiting 
+ Container meetroom-ci-app-1 Healthy 
+ Container meetroom-ci-backup-1 Healthy 
+ Container meetroom-ci-nginx-1 Healthy 
+Смоук-тест: https://localhost:18443
+  OK    GET /api/health = ok
+  OK    GET /api/ready = ready, схема применена
+  OK    GET /api/v1/rooms отдаёт список комнат
+  OK    заголовок HSTS присутствует (только для https)
+  OK    заголовок CSP от приложения проходит через nginx
+  OK    версия nginx не раскрывается
+  OK    /metrics снаружи закрыт (404)
+  OK    X-Request-Id возвращается клиенту
+  OK    HTTP перенаправляет на HTTPS (301)
+  OK    вход администратора выдаёт токен
+Все проверки пройдены
+
+CI-прогон пройден: образ meetroom:ci-20261015212227
+DONE exit=0

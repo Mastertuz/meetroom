@@ -1,0 +1,17 @@
+[Unit]
+Description=MeetRoom — резервная копия БД
+After=meetroom.service
+
+[Service]
+Type=oneshot
+User=meetroom
+Group=meetroom
+EnvironmentFile=/etc/meetroom/meetroom.env
+Environment=DB_FILE=/var/lib/meetroom/meetroom.db
+WorkingDirectory=/opt/meetroom/app
+ExecStart=/usr/bin/node scripts/backup.js /var/backups/meetroom --keep=28
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/backups/meetroom /var/lib/meetroom

@@ -1,0 +1,13 @@
+== meetroom.service
+meetroom.service: Command /usr/bin/node is not executable: No such file or directory
+== meetroom-backup.service
+meetroom-backup.service: Command /usr/bin/node is not executable: No such file or directory
+== meetroom-maintenance.service
+meetroom-maintenance.service: Command /usr/bin/node is not executable: No such file or directory
+== meetroom-backup.timer
+== meetroom-maintenance.timer
+
+== calendar
+Normalized form: *-*-* 00,06,12,18:15:00
+    Next elapse: Thu 2026-10-15 18:15:00 UTC
+       From now: 5min left
