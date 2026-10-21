@@ -118,14 +118,14 @@ jobs:
     environment:
       name: production            # в настройках репозитория включено ручное подтверждение
     steps:
+      - uses: actions/checkout@v4
       - name: Выкладка с проверкой и автооткатом
         env:
-          DEPLOY_DIR: ${{ vars.DEPLOY_DIR }}        # каталог клона репозитория на VM, где лежат .env и сертификаты
+          DEPLOY_DIR: ${{ vars.DEPLOY_DIR }}        # каталог стенда на VM: в нём лежат .env, сертификаты и .deploy-state
           VERSION: ${{ needs.image.outputs.version }}
         run: |
           set -euo pipefail
+          # обновляем файлы релиза; .env, сертификаты, секреты и состояние выкладки не в git, поэтому не затрагиваются
+          rsync -a kr_2/app/ "$DEPLOY_DIR"/
           cd "$DEPLOY_DIR"
-          git fetch --tags --force origin
-          git checkout --detach "$GITHUB_SHA"
-          cd kr_2/app
           HTTP_PORT="${HTTP_PORT:-8080}" HTTPS_PORT="${HTTPS_PORT:-8443}" CURL_OPTS=-k ./deploy/deploy.sh "$VERSION"
