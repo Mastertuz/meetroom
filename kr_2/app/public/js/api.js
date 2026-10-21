@@ -26,7 +26,9 @@ export async function api(method, path, { body, query, idempotencyKey, etag } = 
 
   let res;
   try {
-    res = await fetch(`${BASE}${path}${qs}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+    // cache: 'no-cache' — браузер каждый раз перепроверяет ответ по ETag (дёшево, 304 без тела). Без этого список комнат из
+    // Cache-Control: max-age=10 показывал устаревшие данные сразу после сохранения изменений администратором.
+    res = await fetch(`${BASE}${path}${qs}`, { method, headers, cache: 'no-cache', body: body === undefined ? undefined : JSON.stringify(body) });
   } catch {
     throw new ApiError('Нет связи с сервером. Проверьте подключение и повторите попытку.', 0, 'NETWORK');
   }

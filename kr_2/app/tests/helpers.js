@@ -3,16 +3,17 @@
 const { openDatabase, seed } = require('../src/db');
 const { createApp } = require('../src/app');
 const { loadConfig } = require('../src/config');
+const { MOCK_ADMIN } = require('./fixtures/mock-data');
+const { once } = require('node:events');
 
-/** Поднимает приложение на случайном порту с БД в памяти и фиксированным временем. */
+/** Поднимает приложение на случайном порту с mock-БД в памяти и фиксированным временем. */
 async function startTestServer({ now = new Date(2026, 8, 21, 9, 0), overrides = {} } = {}) {
-  const config = { ...loadConfig({ NODE_ENV: 'test' }), logRequests: false, logErrors: false, ...overrides };
+  const config = { ...loadConfig({ NODE_ENV: 'test' }), ...MOCK_ADMIN, logRequests: false, logErrors: false, ...overrides };
   const db = openDatabase(':memory:');
   seed(db, config);
   const app = createApp({ db, config, clock: () => now });
-  const server = await new Promise((resolve) => {
-    const s = app.listen(0, '127.0.0.1', () => resolve(s));
-  });
+  const server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
   const base = `http://127.0.0.1:${server.address().port}`;
 
   async function request(method, url, { body, token } = {}) {

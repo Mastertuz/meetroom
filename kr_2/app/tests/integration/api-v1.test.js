@@ -4,6 +4,7 @@ const { describe, it, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const { startTestServer } = require('../helpers');
+const { MOCK_USERS } = require('../fixtures/mock-data');
 
 /** GET через node:http: fetch (undici) сам добавляет Cache-Control: no-cache к условным запросам и ломает проверку 304. */
 function rawGet(url, headers = {}) {
@@ -31,9 +32,11 @@ describe('MeetRoom API v1 — расширения второго этапа', (
     srv = await startTestServer({ overrides: { metricsToken: 'metrics-secret-token', corsOrigins: ['https://ui.corp.ru'] } });
     const a = await srv.request('POST', `${V1}/auth/login`, { body: { email: srv.config.adminEmail, password: srv.config.adminPassword } });
     admin = { token: a.body.token };
-    alice = await register('alice@corp.ru', 'Алиса Иванова');
-    bob = await register('bob@corp.ru', 'Боб Петров');
-    carol = await register('carol@corp.ru', 'Кэрол Сидорова');
+    const mockUsers = [];
+    for (const { email, name } of MOCK_USERS) {
+      mockUsers.push(await register(email, name));
+    }
+    [alice, bob, carol] = mockUsers;
     const rooms = await srv.request('GET', `${V1}/rooms?limit=100`);
     ids = Object.fromEntries(rooms.body.rooms.map((r) => [r.name, r.id]));
   });
@@ -145,6 +148,15 @@ describe('MeetRoom API v1 — расширения второго этапа', (
       // кэш сброшен: список тоже видит новое оборудование
       const list = await srv.request('GET', `${V1}/rooms?equipment=screen`);
       assert.ok(list.body.rooms.some((r) => r.name === 'Альфа'));
+    });
+
+    it('счётчик комнат в справочнике оборудования обновляется сразу после назначения (кэш сбрасывается)', async () => {
+      const find = async () => (await srv.request('GET', `${V1}/equipment`)).body.equipment.find((e) => e.code === 'whiteboard');
+      const before = (await find()).roomsCount;
+      await srv.request('PUT', `${V1}/rooms/${ids['Дельта']}/equipment`, { token: admin.token, body: { equipment: [{ code: 'projector' }] } }); // убираем доску у «Дельты»
+      assert.equal((await find()).roomsCount, before - 1);
+      await srv.request('PUT', `${V1}/rooms/${ids['Дельта']}/equipment`, { token: admin.token, body: { equipment: [{ code: 'projector' }, { code: 'whiteboard' }] } });
+      assert.equal((await find()).roomsCount, before);
     });
 
     it('неизвестное и дублирующееся оборудование — 400', async () => {

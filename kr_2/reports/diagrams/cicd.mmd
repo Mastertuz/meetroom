@@ -1,5 +1,5 @@
 flowchart TB
-    DEV([git push<br/>или тег v*]) --> T[test<br/>113 тестов<br/>OpenAPI, контраст<br/>npm audit]
+    DEV([git push<br/>или тег v*]) --> T[test<br/>114 тестов<br/>OpenAPI, контраст<br/>npm audit]
     DEV --> P[prometheus-rules<br/>promtool test]
     T --> I[image<br/>сборка<br/>Trivy<br/>стенд + смоук]
     P --> I

@@ -27,3 +27,8 @@ https://github.com/Mastertuz/meetroom/actions/runs/39596549083
 ### Ошибки неудачных прогонов
 #1: Unable to resolve action aquasecurity/trivy-action@0.28.0, unable to find version 0.28.0
 #2: container meetroom-backup-1 has no healthcheck configured (docker compose up --wait)
+
+### Прогон №4 (повторный запуск после изменения только документации)
+https://github.com/Mastertuz/meetroom/actions/runs/39598273072
+  docs: результаты запуска CI в GitHub Actions | success | 2026-10-21T12:16:18Z -> 2026-10-21T12:17:43Z
+  Правила оповещений | success; Тесты и статические проверки | success; Образ: сборка, сканирование, дымовой тест | success; Выкладка на сервер | skipped

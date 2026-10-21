@@ -181,6 +181,7 @@ module.exports = function roomsRouter({ db, cache, audit }) {
       return Number(lastInsertRowid);
     });
     cache.invalidate('rooms:');
+    cache.invalidate('equipment:'); // roomsCount в справочнике зависит от комнат и их оборудования
     audit(req.user.id, 'room_create', 'room', id, req.ip);
     const room = loadRoom(id);
     res.status(201).set('Location', `/api/v1/rooms/${id}`).set('ETag', roomEtag(room)).json({ room });
@@ -202,6 +203,7 @@ module.exports = function roomsRouter({ db, cache, audit }) {
     db.prepare(`UPDATE rooms SET ${cols.map((c) => `${c} = ?`).join(', ')} WHERE id = ?`)
       .run(...cols.map((c) => r[c]), id);
     cache.invalidate('rooms:');
+    cache.invalidate('equipment:'); // roomsCount в справочнике зависит от комнат и их оборудования
     audit(req.user.id, 'room_update', 'room', id, req.ip);
     const room = loadRoom(id);
     res.set('ETag', roomEtag(room)).json({ room });
@@ -218,6 +220,7 @@ module.exports = function roomsRouter({ db, cache, audit }) {
       stmt.touch.run(id);
     });
     cache.invalidate('rooms:');
+    cache.invalidate('equipment:'); // roomsCount в справочнике зависит от комнат и их оборудования
     audit(req.user.id, 'room_equipment_set', 'room', id, req.ip);
     const room = loadRoom(id);
     res.set('ETag', roomEtag(room)).json({ room });
@@ -229,6 +232,7 @@ module.exports = function roomsRouter({ db, cache, audit }) {
     const { changes } = db.prepare('UPDATE rooms SET is_active = 0 WHERE id = ? AND is_active = 1').run(id);
     if (!changes) throw notFound('Комната не найдена');
     cache.invalidate('rooms:');
+    cache.invalidate('equipment:'); // roomsCount в справочнике зависит от комнат и их оборудования
     audit(req.user.id, 'room_delete', 'room', id, req.ip);
     res.status(204).end();
   });
