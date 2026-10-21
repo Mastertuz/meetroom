@@ -3,7 +3,7 @@
 import re, html, pathlib, sys
 SL = pathlib.Path(sys.argv[1])  # каталог со слайдами
 OUT = pathlib.Path(__file__).parent
-ORDER = ["cover","task","stage1","data","db","api","ui","ux","deploy","secmon","cicd","drills","arch","findings","results","thanks"]
+ORDER = ["cover","task","stage1","data","db","api","ui","ux","deploy","secmon","cicd","drills","quality","arch","findings","versions","results","thanks"]
 def notes(sid):
     s=(SL/f'{sid}.html').read_text(encoding='utf8')
     n=html.unescape(re.search(r'<aside>(.*?)</aside>',s,re.S).group(1)).strip()
@@ -51,7 +51,7 @@ PEOPLE = {
 ),
 "Ильин": dict(
  full="Ильин Семен Викторович", short="Ильин С. В.", role="Системный аналитик", file="2_Ильин_системный_аналитик.md",
- slides=["data","arch","results"],
+ slides=["data","arch","versions","results"],
  resp="Требования, анализ и планирование данных, модель данных, анализ и выбор архитектуры.",
  practices="ПР9 (требования и планирование данных); ПР15 (анализ и выбор архитектуры); концептуальная часть ПР10 (сущности, ER, нормализация).",
  did=[
@@ -112,7 +112,7 @@ PEOPLE = {
 ),
 "Манукян": dict(
  full="Манукян Андрей Сержикович", short="Манукян А. С.", role="Тестировщик", file="4_Манукян_тестировщик.md",
- slides=["stage1","secmon","drills","findings"],
+ slides=["stage1","secmon","drills","quality","findings"],
  resp="Автоматические тесты, проверка безопасности и устойчивости, нагрузочные измерения, учения по сбоям, учёт найденных дефектов.",
  practices="Проверочная часть ПР7–8 (безопасность и мониторинг), ПР10–12 (тесты БД и API), ПР13–14 (учения), ПР16 (проверка интерфейса).",
  did=[
