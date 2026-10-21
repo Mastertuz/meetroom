@@ -1,0 +1,29 @@
+### GitHub Actions: прогоны workflow ci (репозиторий Mastertuz/meetroom, ветка main), данные получены командой gh (только чтение)
+https://github.com/Mastertuz/meetroom/actions/runs/39597468399
+  compose: healthcheck для сервиса копирования (нужен для up --wait в CI) | success | 2026-10-21T12:10:15Z -> 2026-10-21T12:12:07Z
+https://github.com/Mastertuz/meetroom/actions/runs/39596901366
+  ci: запуск Trivy через docker вместо trivy-action | failure | 2026-10-21T12:05:50Z -> 2026-10-21T12:07:08Z
+https://github.com/Mastertuz/meetroom/actions/runs/39596549083
+  MeetRoom: kr_1 и kr_2 | failure | 2026-10-21T12:03:08Z -> 2026-10-21T12:03:30Z
+
+### Задания прогона №3
+Правила оповещений | success | 2026-10-21T12:10:17Z -> 2026-10-21T12:10:36Z
+Тесты и статические проверки | success | 2026-10-21T12:10:17Z -> 2026-10-21T12:10:29Z
+Образ: сборка, сканирование, дымовой тест | success | 2026-10-21T12:10:38Z -> 2026-10-21T12:12:06Z
+Выкладка на сервер | skipped | 2026-10-21T12:12:07Z -> 2026-10-21T12:12:06Z
+
+### Шаги задания image (прогон №3)
+1 Set up job | success
+2 Run actions/checkout@v4 | success
+3 Run # имя образа и тег должны быть в нижнем регистре и без «/» (в PR имя ветки вида 5/merge) | success
+4 Сборка образа | success
+5 Сканирование образа на уязвимости (Trivy) — блокирует сборку при HIGH/CRITICAL с исправлением | success
+6 Поднимаем стенд и гоняем смоук-тест | success
+7 Логи при падении | skipped
+8 Публикация образа (только main и теги) | success
+16 Post Run actions/checkout@v4 | success
+17 Complete job | success
+
+### Ошибки неудачных прогонов
+#1: Unable to resolve action aquasecurity/trivy-action@0.28.0, unable to find version 0.28.0
+#2: container meetroom-backup-1 has no healthcheck configured (docker compose up --wait)
