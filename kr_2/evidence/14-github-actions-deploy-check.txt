@@ -1,0 +1,16 @@
+Проверка стенда на VM после выкладки из GitHub Actions (тег v2.0.7), 22.10.2026 ~00:52 (по скриншотам терминала и браузера)
+
+Команда на VM (пользователь devops, docker compose с -f ~/meetroom/docker-compose.yml, проект meetroom):
+NAME              IMAGE                                COMMAND                  SERVICE   CREATED         STATUS                  PORTS
+meetroom-app-1    meetroom:2.0.7-4aa3ee6               "docker-entrypoint.s…"   app       4 minutes ago   Up 4 minutes (healthy)  3000/tcp
+meetroom-backup-1 meetroom:2.0.7-4aa3ee6               "docker-entrypoint.s…"   backup    4 minutes ago   Up 4 minutes (healthy)
+meetroom-nginx-1  nginxinc/nginx-unprivileged:1.27-alpine "/docker-entrypoint.…" nginx     8 hours ago     Up 8 hours (healthy)   0.0.0.0:8080->8080/tcp, 0.0.0.0:8443->8443/tcp
+
+curl -sk https://localhost:8443/api/ready      -> {"status":"ready","schemaVersion":6}
+curl -sk https://localhost:8443/api/v1/rooms   -> {"rooms":[{"id":1,"name":"Альфа","capacity":4,"floor":2,...
+
+Браузер на Mac через SSH-туннель (ssh -L 8443:localhost:8443 devops): https://localhost:8443 открывает страницу «Вход в систему» MeetRoom.
+
+Примечание: файл .deploy-state, прочитанный под пользователем devops (~/meetroom/.deploy-state, current=2.0.5-ssh), относится к старой копии каталога
+у devops, а не к стенду. Стенд лежит в /home/deploy/meetroom; его актуальное состояние показывают теги образов выше.
+nginx не пересоздаётся при выкладке (deploy.sh перезагружает его конфигурацию), поэтому его возраст больше, чем у app и backup.
