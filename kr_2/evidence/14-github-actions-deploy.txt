@@ -1,0 +1,42 @@
+### GitHub Actions: выкладка по тегу v2.0.7 (репозиторий Mastertuz/meetroom), данные получены командой gh (только чтение)
+https://github.com/Mastertuz/meetroom/actions/runs/39681447871
+Событие: push тега v2.0.7, коммит 4aa3ee6. Окружение production, runner devops-vm (self-hosted, Linux, ARM64, метка meetroom-vm) на виртуальной машине Ubuntu 26.04.
+Ручное подтверждение environment не требовалось: на странице окружения production блока «Required reviewers» нет (приватный репозиторий), поэтому выкладка началась сразу после задания image.
+
+### Задания прогона
+Правила оповещений | success | 2026-10-21T21:46:20Z -> 2026-10-21T21:46:30Z
+Тесты и статические проверки | success | 2026-10-21T21:46:21Z -> 2026-10-21T21:46:36Z
+Образ: сборка, сканирование, дымовой тест | success | 2026-10-21T21:46:39Z -> 2026-10-21T21:47:43Z
+Выкладка на сервер | success | 2026-10-21T21:47:46Z -> 2026-10-21T21:48:16Z
+
+### Лог шага выкладки (deploy.sh на VM под пользователем deploy, порты 8080/8443)
+[21:47:51] Деплой релиза 2.0.7-4aa3ee6 (текущий: 2.0.6-ssh-deploy)
+[21:47:51] Сборка образа meetroom:2.0.7-4aa3ee6
+ Image meetroom:2.0.7-4aa3ee6 Building 
+ Image meetroom:2.0.7-4aa3ee6 Built 
+[21:47:59] Копия БД перед обновлением
+{"t":"2026-10-21T21:48:00.105Z","backup":"/backups/meetroom-2026-10-21T21-48-00-097Z.db","verified":true,"pruned":0}
+[21:48:00] Запуск контейнеров (ожидание healthcheck до 90 с)
+ Container meetroom-app-1 Recreated 
+ Container meetroom-backup-1 Recreated 
+ Container meetroom-app-1 Started 
+ Container meetroom-app-1 Healthy 
+ Container meetroom-app-1 Healthy 
+ Container meetroom-backup-1 Started 
+ Container meetroom-nginx-1 Healthy 
+ Container meetroom-app-1 Healthy 
+ Container meetroom-backup-1 Healthy 
+[21:48:11] Смоук-тест
+Смоук-тест: https://localhost:8443
+  OK    GET /api/health = ok
+  OK    GET /api/ready = ready, схема применена
+  OK    GET /api/v1/rooms отдаёт список комнат
+  OK    заголовок HSTS присутствует (только для https)
+  OK    заголовок CSP от приложения проходит через nginx
+  OK    версия nginx не раскрывается
+  OK    /metrics снаружи закрыт (404)
+  OK    X-Request-Id возвращается клиенту
+  OK    HTTP перенаправляет на HTTPS (301)
+  OK    вход администратора выдаёт токен
+Все проверки пройдены
+[21:48:11] Релиз 2.0.7-4aa3ee6 развёрнут успешно

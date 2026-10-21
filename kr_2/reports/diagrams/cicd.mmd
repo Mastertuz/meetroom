@@ -4,8 +4,8 @@ flowchart TB
     T --> I[image<br/>сборка<br/>Trivy<br/>стенд + смоук]
     P --> I
     I --> PUB[публикация<br/>в реестр]
-    PUB --> OK{ручное<br/>подтверждение}
-    OK --> DEP[deploy.sh<br/>по SSH]
+    PUB --> OK{тег v*?}
+    OK -->|да| DEP[runner на VM<br/>deploy.sh]
     DEP --> BK[копия БД]
     BK --> UP[up --wait]
     UP --> SM{смоук-<br/>тест}
