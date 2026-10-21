@@ -110,22 +110,22 @@ jobs:
 
   deploy:
     name: Выкладка на сервер
-    runs-on: ubuntu-24.04
+    # runner установлен на самой виртуальной машине (ей не нужен входящий доступ из интернета);
+    # на нём не запускаются проверки из pull request — только эта выкладка по тегу
+    runs-on: [self-hosted, linux, meetroom-vm]
     needs: image
     if: startsWith(github.ref, 'refs/tags/v')
     environment:
       name: production            # в настройках репозитория включено ручное подтверждение
-      url: https://${{ vars.PUBLIC_HOST }}
     steps:
-      - name: Выкладка по SSH с проверкой и автооткатом
+      - name: Выкладка с проверкой и автооткатом
         env:
-          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          HOST: ${{ vars.DEPLOY_HOST }}
-          KNOWN_HOSTS: ${{ vars.DEPLOY_KNOWN_HOSTS }}   # отпечаток сервера, чтобы не доверять первому подключению вслепую
+          DEPLOY_DIR: ${{ vars.DEPLOY_DIR }}        # каталог клона репозитория на VM, где лежат .env и сертификаты
           VERSION: ${{ needs.image.outputs.version }}
         run: |
-          install -m 700 -d ~/.ssh
-          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
-          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
-          ssh -o BatchMode=yes deploy@"$HOST" \
-            "cd /opt/meetroom && MEETROOM_IMAGE=$IMAGE docker compose pull app && ./deploy/deploy.sh $VERSION --no-build"
+          set -euo pipefail
+          cd "$DEPLOY_DIR"
+          git fetch --tags --force origin
+          git checkout --detach "$GITHUB_SHA"
+          cd kr_2/app
+          HTTP_PORT="${HTTP_PORT:-8080}" HTTPS_PORT="${HTTPS_PORT:-8443}" CURL_OPTS=-k ./deploy/deploy.sh "$VERSION"
