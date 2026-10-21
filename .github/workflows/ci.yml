@@ -81,13 +81,12 @@ jobs:
           echo "version=${ref}-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
       - name: Сборка образа
         run: docker build --build-arg APP_VERSION="${{ steps.meta.outputs.version }}" -t "$IMAGE:${{ steps.meta.outputs.version }}" .
-      - name: Сканирование образа на уязвимости (Trivy) — блокирует сборку при HIGH/CRITICAL с исправлением
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          image-ref: ${{ env.IMAGE }}:${{ steps.meta.outputs.version }}
-          severity: HIGH,CRITICAL
-          ignore-unfixed: true
-          exit-code: "1"
+      - name: "Сканирование образа на уязвимости (Trivy) — блокирует сборку при HIGH/CRITICAL с исправлением"
+        run: |
+          # тот же запуск, что в scripts/ci-local.sh (проверен локально); версия закреплена
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.58.1 \
+            image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --quiet \
+            "$IMAGE:${{ steps.meta.outputs.version }}"
       - name: Поднимаем стенд и гоняем смоук-тест
         env:
           MEETROOM_IMAGE: ${{ env.IMAGE }}
