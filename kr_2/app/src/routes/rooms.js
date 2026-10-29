@@ -12,7 +12,7 @@ const { parsePage, pageInfo, parseSort, roomEtag } = require('../http');
 const SORTABLE = { name: 'r.name', capacity: 'r.capacity', floor: 'r.floor', id: 'r.id' };
 const EQUIPMENT_CODE_RE = /^[a-z][a-z0-9_]{1,29}$/;
 
-module.exports = function roomsRouter({ db, cache, audit }) {
+module.exports = function roomsRouter({ db, prep, cache, audit }) {
   const router = express.Router();
 
   const stmt = {
@@ -35,7 +35,7 @@ module.exports = function roomsRouter({ db, cache, audit }) {
   function equipmentFor(roomIds) {
     const map = new Map(roomIds.map((id) => [id, []]));
     if (roomIds.length === 0) return map;
-    const rows = db.prepare(`
+    const rows = prep(`
       SELECT re.room_id, e.code, e.name, re.quantity
       FROM room_equipment re JOIN equipment e ON e.id = re.equipment_id
       WHERE re.room_id IN (${roomIds.map(() => '?').join(',')}) ORDER BY e.name`).all(...roomIds);
@@ -100,15 +100,17 @@ module.exports = function roomsRouter({ db, cache, audit }) {
       if (t <= f) throw badRequest('«to» должно быть позже «from»');
       free = true;
       // свободные комнаты: нет активной брони, пересекающейся с [from, to)
+      // «start_at >= начало дня from»: бронь не выходит за сутки, поэтому пересекающаяся не может начаться раньше;
+      // без этой границы индекс просматривался от начала истории комнаты (ПР17)
       where.push(`NOT EXISTS (SELECT 1 FROM bookings b WHERE b.room_id = r.id AND b.status = 'active'
-                              AND b.start_at < ? AND b.end_at > ?)`);
-      params.push(t, f);
+                              AND b.start_at >= ? AND b.start_at < ? AND b.end_at > ?)`);
+      params.push(f.slice(0, 10), t, f);
     }
 
     const run = () => {
       const whereSql = where.join(' AND ');
-      const { n } = db.prepare(`SELECT COUNT(*) AS n FROM rooms r WHERE ${whereSql}`).get(...params);
-      const rows = db.prepare(`SELECT r.* FROM rooms r WHERE ${whereSql} ORDER BY ${orderBy} LIMIT ? OFFSET ?`)
+      const { n } = prep(`SELECT COUNT(*) AS n FROM rooms r WHERE ${whereSql}`).get(...params);
+      const rows = prep(`SELECT r.* FROM rooms r WHERE ${whereSql} ORDER BY ${orderBy} LIMIT ? OFFSET ?`)
         .all(...params, limit, offset);
       const eq = equipmentFor(rows.map((r) => r.id));
       return { total: n, rooms: rows.map((r) => toRoom(r, eq.get(r.id))) };

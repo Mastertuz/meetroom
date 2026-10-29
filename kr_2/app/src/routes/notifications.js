@@ -11,7 +11,7 @@ const toNotification = (n) => ({
   isRead: Boolean(n.is_read), createdAt: n.created_at,
 });
 
-module.exports = function notificationsRouter({ db }) {
+module.exports = function notificationsRouter({ db, prep }) {
   const router = express.Router();
   router.use(requireAuth);
 
@@ -19,10 +19,10 @@ module.exports = function notificationsRouter({ db }) {
     const unreadOnly = req.query.unread === 'true' ? 1 : 0;
     const { limit, offset } = parsePage(req.query);
     const where = unreadOnly ? 'user_id = ? AND is_read = 0' : 'user_id = ?';
-    const { n: total } = db.prepare(`SELECT COUNT(*) AS n FROM notifications WHERE ${where}`).get(req.user.id);
-    const rows = db.prepare(`SELECT * FROM notifications WHERE ${where} ORDER BY id DESC LIMIT ? OFFSET ?`)
+    const { n: total } = prep(`SELECT COUNT(*) AS n FROM notifications WHERE ${where}`).get(req.user.id);
+    const rows = prep(`SELECT * FROM notifications WHERE ${where} ORDER BY id DESC LIMIT ? OFFSET ?`)
       .all(req.user.id, limit, offset);
-    const { n: unread } = db.prepare('SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND is_read = 0').get(req.user.id);
+    const { n: unread } = prep('SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND is_read = 0').get(req.user.id);
     res.json({ notifications: rows.map(toNotification), unread, page: pageInfo(req, res, { limit, offset, total }) });
   });
 

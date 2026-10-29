@@ -1,0 +1,17 @@
+# before-1m-1: приложение /tmp/perf-baseline; открытие БД и миграции: 1 мс; RSS после старта: 81 МБ
+# Нагрузка: 20 параллельных клиентов, 6 с на сценарий
+
+| GET /rooms (один и тот же запрос) | 13654 | 1.19 | 2.79 | 4.34 | 0.068 | 91 | 0 |
+| GET /rooms (разные фильтры) | 8492 | 1.99 | 4.52 | 6.57 | 0.115 | 208 | 0 |
+| GET /rooms (поиск свободных на интервал) | 25 | 733.28 | 881.65 | 1602.48 | 38.721 | 146 | 0 |
+| GET /rooms/{id}/schedule | 24261 | 0.74 | 1.43 | 1.84 | 0.042 | 191 | 0 |
+| GET /bookings/my | 938 | 19.5 | 36.54 | 42.27 | 1.043 | 204 | 0 |
+| GET /bookings/invitations | 773 | 24.16 | 45.29 | 51.21 | 1.281 | 216 | 0 |
+| GET /notifications | 7911 | 2.27 | 4.36 | 5.18 | 0.127 | 213 | 0 |
+| POST /bookings (создание брони) | 694 | 25.82 | 50.86 | 59.29 | 1.389 | 162 | 185 |
+Error: socket hang up
+    at Socket.socketCloseListener (node:_http_client:566:27)
+    at Socket.emit (node:events:521:24)
+    at TCP.<anonymous> (node:net:350:12) {
+  code: 'ECONNRESET'
+}

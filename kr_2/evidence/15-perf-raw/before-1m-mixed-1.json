@@ -1,0 +1,27 @@
+{
+  "label": "before-1m-mixed-1",
+  "appDir": "/tmp/perf-baseline",
+  "concurrency": 20,
+  "seconds": 6,
+  "openMs": 4.181917000000006,
+  "idleRssMb": 81,
+  "node": "v24.15.0",
+  "rows": [
+    {
+      "id": "mixed",
+      "name": "Смешанная нагрузка (60% комнаты, 20% расписание, 10% мои, 5% поиск, 5% запись)",
+      "requests": 3384,
+      "rps": 562,
+      "p50": 33.96,
+      "p95": 99.18,
+      "p99": 124.9,
+      "errors": 3,
+      "errorCodes": {
+        "400": 3
+      },
+      "cpuMsPerReq": 1.79,
+      "rssMb": 96,
+      "bytesPerReq": 766
+    }
+  ]
+}

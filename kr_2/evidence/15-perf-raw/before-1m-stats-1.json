@@ -1,0 +1,25 @@
+{
+  "label": "before-1m-stats-1",
+  "appDir": "/tmp/perf-baseline",
+  "concurrency": 1,
+  "seconds": 20,
+  "openMs": 0.729416999999998,
+  "idleRssMb": 81,
+  "node": "v24.15.0",
+  "rows": [
+    {
+      "id": "stats",
+      "name": "GET /admin/stats (статистика)",
+      "requests": 62,
+      "rps": 3,
+      "p50": 324.53,
+      "p95": 331.33,
+      "p99": 341.45,
+      "errors": 0,
+      "errorCodes": {},
+      "cpuMsPerReq": 323.814,
+      "rssMb": 75,
+      "bytesPerReq": 9389
+    }
+  ]
+}

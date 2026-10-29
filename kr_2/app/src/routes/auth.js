@@ -11,7 +11,7 @@ const { requireAuth, rateLimit } = require('../middleware');
 // чтобы по времени ответа нельзя было узнать, зарегистрирован ли адрес.
 const DUMMY_HASH = hashPasswordSync('dummy-password-1');
 
-module.exports = function authRouter({ db, config, audit }) {
+module.exports = function authRouter({ db, prep, config, audit }) {
   const router = express.Router();
   const loginLimiter = rateLimit({ windowMs: config.loginWindowMs, max: config.loginMaxAttempts });
   const registerLimiter = rateLimit({ windowMs: config.loginWindowMs, max: config.registerMaxPerWindow });
@@ -38,7 +38,7 @@ module.exports = function authRouter({ db, config, audit }) {
     const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
     const password = typeof req.body?.password === 'string' ? req.body.password : '';
 
-    const user = db.prepare('SELECT * FROM users WHERE email = ?').get(email);
+    const user = prep('SELECT * FROM users WHERE email = ?').get(email);
     const ok = (await verifyPassword(password, user ? user.password_hash : DUMMY_HASH)) && Boolean(user);
     if (!ok) {
       audit(user?.id ?? null, 'login_failed', 'user', user?.id ?? null, req.ip);

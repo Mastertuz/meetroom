@@ -1,0 +1,79 @@
+# Набор данных: dataset-100k.db, броней: 100000
+
+## До (версия схемы 6)
+
+### Проверка пересечения (триггер и приложение)
+  план:
+    SEARCH bookings USING COVERING INDEX idx_bookings_room_time (room_id=? AND start_at<?)
+  среднее время: 0.048 мс (2000 повторов)
+
+### Свободные комнаты на интервал
+  план:
+    SEARCH r USING COVERING INDEX idx_rooms_active_capacity (is_active=?)
+    CORRELATED SCALAR SUBQUERY 1
+    SEARCH b USING COVERING INDEX idx_bookings_room_time (room_id=? AND start_at<?)
+  среднее время: 2.395 мс (20 повторов)
+
+### Статистика загрузки (v_room_load)
+  план:
+    CO-ROUTINE v_room_load
+    SEARCH r USING INDEX idx_rooms_active_capacity (is_active=?)
+    SEARCH b USING COVERING INDEX idx_bookings_room_time (room_id=?) LEFT-JOIN
+    USE TEMP B-TREE FOR GROUP BY
+    SCAN v_room_load
+  среднее время: 24.126 мс (3 повторов)
+
+### Мои предстоящие брони
+  план:
+    SEARCH b USING INDEX idx_bookings_user_start (user_id=?)
+  среднее время: 0.008 мс (500 повторов)
+
+### Приглашения (предстоящие)
+  план:
+    SEARCH p USING COVERING INDEX idx_participants_user (user_id=?)
+    SEARCH b USING INTEGER PRIMARY KEY (rowid=?)
+    USE TEMP B-TREE FOR ORDER BY
+  среднее время: 0.010 мс (100 повторов)
+
+## Применение миграции 7: 49 мс
+
+## После (версия схемы 7)
+
+### Проверка пересечения (триггер и приложение)
+  план:
+    SEARCH bookings USING COVERING INDEX idx_bookings_room_time (room_id=? AND start_at>? AND start_at<?)
+  среднее время: 0.001 мс (2000 повторов)
+
+### Свободные комнаты на интервал
+  план:
+    SEARCH r USING COVERING INDEX idx_rooms_active_capacity (is_active=?)
+    CORRELATED SCALAR SUBQUERY 1
+    SEARCH b USING COVERING INDEX idx_bookings_room_time (room_id=? AND start_at>? AND start_at<?)
+  среднее время: 0.030 мс (2000 повторов)
+
+### Статистика загрузки (v_room_load)
+  план:
+    SCAN r
+    SEARCH l USING INTEGER PRIMARY KEY (rowid=?) LEFT-JOIN
+  среднее время: 0.031 мс (2000 повторов)
+
+### Мои предстоящие брони
+  план:
+    SEARCH b USING INDEX idx_bookings_user_start (user_id=? AND start_at>?)
+  среднее время: 0.001 мс (2000 повторов)
+
+### Приглашения (предстоящие)
+  план:
+    SEARCH b USING INDEX idx_bookings_start_active (start_at>?)
+    SEARCH p USING COVERING INDEX idx_participants_user (user_id=? AND booking_id=?)
+  среднее время: 0.001 мс (2000 повторов)
+
+## Итог
+
+| Запрос | до, мс | после, мс | ускорение |
+|---|---|---|---|
+| Проверка пересечения (триггер и приложение) | 0.048 | 0.001 | ×46 |
+| Свободные комнаты на интервал | 2.395 | 0.030 | ×80 |
+| Статистика загрузки (v_room_load) | 24.126 | 0.031 | ×773 |
+| Мои предстоящие брони | 0.008 | 0.001 | ×9 |
+| Приглашения (предстоящие) | 0.010 | 0.001 | ×11 |

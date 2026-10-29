@@ -5,6 +5,7 @@ const express = require('express');
 const { TTLCache } = require('./cache');
 const { Metrics } = require('./metrics');
 const { schemaVersion } = require('./db');
+const { createStatementCache } = require('./db/statements');
 const { newestBackupAgeSeconds } = require('./db/maintenance');
 const { notFound, unauthorized, forbidden } = require('./errors');
 const jwt = require('./security/jwt');
@@ -26,7 +27,8 @@ function createApp({ db, config, clock = () => new Date() }) {
   const metrics = new Metrics();
   const auditStmt = db.prepare('INSERT INTO audit_log (user_id, action, entity, entity_id, ip) VALUES (?, ?, ?, ?, ?)');
   const audit = (userId, action, entity, entityId, ip) => auditStmt.run(userId, action, entity, entityId, ip ?? null);
-  const ctx = { db, config, cache, audit, clock, metrics, startedAt: Date.now() };
+  const prep = createStatementCache(db);
+  const ctx = { db, prep, config, cache, audit, clock, metrics, startedAt: Date.now() };
 
   app.disable('x-powered-by');
   if (config.trustProxy) app.set('trust proxy', 1); // за nginx — корректный req.ip
@@ -45,7 +47,7 @@ function createApp({ db, config, clock = () => new Date() }) {
   // readiness: БД доступна и схема нужной версии — по этому признаку балансировщик пускает трафик
   app.get('/api/ready', (req, res) => {
     try {
-      db.prepare('SELECT 1').get();
+      prep('SELECT 1').get();
       res.json({ status: 'ready', schemaVersion: schemaVersion(db) });
     } catch (err) {
       res.status(503).json({ status: 'unavailable' });
@@ -59,17 +61,17 @@ function createApp({ db, config, clock = () => new Date() }) {
     let allowed = Boolean(config.metricsToken) && bearer === config.metricsToken;
     if (!allowed && bearer) {
       const payload = jwt.verify(bearer, config.jwtSecret);
-      allowed = Boolean(payload) && db.prepare('SELECT role FROM users WHERE id = ?').get(payload.sub)?.role === 'admin';
+      allowed = Boolean(payload) && prep('SELECT role FROM users WHERE id = ?').get(payload.sub)?.role === 'admin';
     }
     if (!allowed) return next(bearer ? forbidden() : unauthorized());
-    const one = (sql) => db.prepare(sql).get().n;
+    const one = (sql) => prep(sql).get().n;
     const backupAge = config.backupDir ? newestBackupAgeSeconds(config.backupDir) : null;
     res.type('text/plain; version=0.0.4').send(metrics.render({
       // -1 — копий нет (или каталог недоступен): алерт сработает так же, как при устаревшей копии
       ...(config.backupDir && { meetroom_backup_age_seconds: { help: 'Возраст последней резервной копии, с (-1 — нет копий)', value: backupAge ?? -1 } }),
       meetroom_users: { help: 'Пользователей', value: one('SELECT COUNT(*) AS n FROM users') },
       meetroom_rooms_active: { help: 'Активных комнат', value: one('SELECT COUNT(*) AS n FROM rooms WHERE is_active = 1') },
-      meetroom_bookings_active: { help: 'Активных броней', value: one(`SELECT COUNT(*) AS n FROM bookings WHERE status = 'active'`) },
+      meetroom_bookings_active: { help: 'Активных броней', value: one('SELECT COALESCE(SUM(bookings_count), 0) AS n FROM room_load') }, // предагрегат (миграция 007), без обхода таблицы броней
       meetroom_cache_hits_total: { help: 'Попаданий в кэш', value: cache.stats.hits },
       meetroom_cache_misses_total: { help: 'Промахов кэша', value: cache.stats.misses },
       meetroom_schema_version: { help: 'Версия схемы БД', value: schemaVersion(db) },

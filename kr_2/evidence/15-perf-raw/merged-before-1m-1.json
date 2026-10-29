@@ -1,0 +1,124 @@
+{
+ "openMs": 0.729416999999998,
+ "idleRssMb": 81,
+ "rows": [
+  {
+   "id": "rooms_cached",
+   "name": "GET /rooms (один и тот же запрос)",
+   "rps": 13654,
+   "p50": 1.19,
+   "p95": 2.79,
+   "p99": 4.34,
+   "cpuMsPerReq": 0.068,
+   "rssMb": 91,
+   "errors": 0
+  },
+  {
+   "id": "rooms_varied",
+   "name": "GET /rooms (разные фильтры)",
+   "rps": 8492,
+   "p50": 1.99,
+   "p95": 4.52,
+   "p99": 6.57,
+   "cpuMsPerReq": 0.115,
+   "rssMb": 208,
+   "errors": 0
+  },
+  {
+   "id": "free_search",
+   "name": "GET /rooms (поиск свободных на интервал)",
+   "rps": 25,
+   "p50": 733.28,
+   "p95": 881.65,
+   "p99": 1602.48,
+   "cpuMsPerReq": 38.721,
+   "rssMb": 146,
+   "errors": 0
+  },
+  {
+   "id": "schedule",
+   "name": "GET /rooms/{id}/schedule",
+   "rps": 24261,
+   "p50": 0.74,
+   "p95": 1.43,
+   "p99": 1.84,
+   "cpuMsPerReq": 0.042,
+   "rssMb": 191,
+   "errors": 0
+  },
+  {
+   "id": "my",
+   "name": "GET /bookings/my",
+   "rps": 938,
+   "p50": 19.5,
+   "p95": 36.54,
+   "p99": 42.27,
+   "cpuMsPerReq": 1.043,
+   "rssMb": 204,
+   "errors": 0
+  },
+  {
+   "id": "invitations",
+   "name": "GET /bookings/invitations",
+   "rps": 773,
+   "p50": 24.16,
+   "p95": 45.29,
+   "p99": 51.21,
+   "cpuMsPerReq": 1.281,
+   "rssMb": 216,
+   "errors": 0
+  },
+  {
+   "id": "notifications",
+   "name": "GET /notifications",
+   "rps": 7911,
+   "p50": 2.27,
+   "p95": 4.36,
+   "p99": 5.18,
+   "cpuMsPerReq": 0.127,
+   "rssMb": 213,
+   "errors": 0
+  },
+  {
+   "id": "create",
+   "name": "POST /bookings (создание брони)",
+   "rps": 694,
+   "p50": 25.82,
+   "p95": 50.86,
+   "p99": 59.29,
+   "cpuMsPerReq": 1.389,
+   "rssMb": 162,
+   "errors": 185
+  },
+  {
+   "id": "stats",
+   "name": "GET /admin/stats (статистика)",
+   "requests": 62,
+   "rps": 3,
+   "p50": 324.53,
+   "p95": 331.33,
+   "p99": 341.45,
+   "errors": 0,
+   "errorCodes": {},
+   "cpuMsPerReq": 323.814,
+   "rssMb": 75,
+   "bytesPerReq": 9389
+  },
+  {
+   "id": "mixed",
+   "name": "Смешанная нагрузка (60% комнаты, 20% расписание, 10% мои, 5% поиск, 5% запись)",
+   "requests": 3384,
+   "rps": 562,
+   "p50": 33.96,
+   "p95": 99.18,
+   "p99": 124.9,
+   "errors": 3,
+   "errorCodes": {
+    "400": 3
+   },
+   "cpuMsPerReq": 1.79,
+   "rssMb": 96,
+   "bytesPerReq": 766
+  }
+ ]
+}

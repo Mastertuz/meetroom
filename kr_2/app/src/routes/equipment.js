@@ -5,12 +5,12 @@ const { requireString, requireInt } = require('../validation');
 const { badRequest, notFound } = require('../errors');
 const { requireRole } = require('../middleware');
 
-module.exports = function equipmentRouter({ db, cache, audit }) {
+module.exports = function equipmentRouter({ db, prep, cache, audit }) {
   const router = express.Router();
 
   // Справочник оборудования (публичный, меняется редко — кэшируется)
   router.get('/', (req, res) => {
-    const equipment = cache.wrap('equipment:list', () => db.prepare(`
+    const equipment = cache.wrap('equipment:list', () => prep(`
       SELECT e.id, e.code, e.name,
              (SELECT COUNT(*) FROM room_equipment re JOIN rooms r ON r.id = re.room_id
                WHERE re.equipment_id = e.id AND r.is_active = 1) AS rooms_count

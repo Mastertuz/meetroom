@@ -4,7 +4,7 @@ const express = require('express');
 const { requireString } = require('../validation');
 const { requireAuth } = require('../middleware');
 
-module.exports = function usersRouter({ db }) {
+module.exports = function usersRouter({ prep }) {
   const router = express.Router();
   router.use(requireAuth);
 
@@ -13,7 +13,7 @@ module.exports = function usersRouter({ db }) {
   router.get('/', (req, res) => {
     const q = requireString(String(req.query.q ?? ''), 'q', { min: 2, max: 50 });
     const like = `%${q.toLowerCase().replace(/[\\%_]/g, '\\$&')}%`;
-    const users = db.prepare(`
+    const users = prep(`
       SELECT id, name FROM users WHERE id <> ? AND ulower(name) LIKE ? ESCAPE '\\' ORDER BY name LIMIT 10`)
       .all(req.user.id, like);
     res.json({ users });

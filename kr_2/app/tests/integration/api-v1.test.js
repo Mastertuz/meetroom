@@ -457,7 +457,7 @@ describe('MeetRoom API v1 — расширения второго этапа', (
         assert.match(text, /http_requests_total\{method="GET",route="\/api\/v1\/rooms",status="200"\} \d+/);
         assert.match(text, /http_request_duration_seconds_bucket\{method="GET",route="\/api\/v1\/rooms",le="0.05"\} \d+/);
         assert.match(text, /meetroom_bookings_active \d+/);
-        assert.match(text, /meetroom_schema_version 6/);
+        assert.match(text, /meetroom_schema_version 7/);
         assert.doesNotMatch(text, /route="\/api\/v1\/rooms\/\d+"/, 'в метках шаблон маршрута, а не конкретный id');
       }
     });
