@@ -1,0 +1,150 @@
+{
+ "openMs": 0.7617919999999998,
+ "idleRssMb": 81,
+ "rows": [
+  {
+   "id": "rooms_cached",
+   "name": "GET /rooms (один и тот же запрос)",
+   "requests": 130177,
+   "rps": 21693,
+   "p50": 0.89,
+   "p95": 1.37,
+   "p99": 1.84,
+   "errors": 0,
+   "errorCodes": {},
+   "cpuMsPerReq": 0.047,
+   "rssMb": 141,
+   "bytesPerReq": 6460
+  },
+  {
+   "id": "rooms_varied",
+   "name": "GET /rooms (разные фильтры)",
+   "requests": 81895,
+   "rps": 13647,
+   "p50": 1.37,
+   "p95": 2.62,
+   "p99": 3.37,
+   "errors": 0,
+   "errorCodes": {},
+   "cpuMsPerReq": 0.075,
+   "rssMb": 244,
+   "bytesPerReq": 673
+  },
+  {
+   "id": "free_search",
+   "name": "GET /rooms (поиск свободных на интервал)",
+   "requests": 201,
+   "rps": 30,
+   "p50": 622.26,
+   "p95": 719.61,
+   "p99": 1247.96,
+   "errors": 0,
+   "errorCodes": {},
+   "cpuMsPerReq": 32.871,
+   "rssMb": 247,
+   "bytesPerReq": 6414
+  },
+  {
+   "id": "schedule",
+   "name": "GET /rooms/{id}/schedule",
+   "requests": 183939,
+   "rps": 30656,
+   "p50": 0.61,
+   "p95": 1.16,
+   "p99": 1.29,
+   "errors": 0,
+   "errorCodes": {},
+   "cpuMsPerReq": 0.034,
+   "rssMb": 248,
+   "bytesPerReq": 259
+  },
+  {
+   "id": "my",
+   "name": "GET /bookings/my",
+   "requests": 7171,
+   "rps": 1192,
+   "p50": 15.91,
+   "p95": 31.27,
+   "p99": 32.04,
+   "errors": 0,
+   "errorCodes": {},
+   "cpuMsPerReq": 0.839,
+   "rssMb": 256,
+   "bytesPerReq": 56
+  },
+  {
+   "id": "invitations",
+   "name": "GET /bookings/invitations",
+   "requests": 5529,
+   "rps": 918,
+   "p50": 20.58,
+   "p95": 40.37,
+   "p99": 41.48,
+   "errors": 0,
+   "errorCodes": {},
+   "cpuMsPerReq": 1.089,
+   "rssMb": 263,
+   "bytesPerReq": 56
+  },
+  {
+   "id": "notifications",
+   "name": "GET /notifications",
+   "requests": 53665,
+   "rps": 8942,
+   "p50": 2.07,
+   "p95": 4.04,
+   "p99": 4.29,
+   "errors": 0,
+   "errorCodes": {},
+   "cpuMsPerReq": 0.114,
+   "rssMb": 269,
+   "bytesPerReq": 3438
+  },
+  {
+   "id": "create",
+   "name": "POST /bookings (создание брони)",
+   "requests": 10000,
+   "rps": 804,
+   "p50": 22.16,
+   "p95": 43.96,
+   "p99": 50.47,
+   "errors": 185,
+   "errorCodes": {
+    "400": 185
+   },
+   "cpuMsPerReq": 1.212,
+   "rssMb": 271,
+   "bytesPerReq": 308
+  },
+  {
+   "id": "stats",
+   "name": "GET /admin/stats (статистика)",
+   "requests": 60,
+   "rps": 3,
+   "p50": 340.06,
+   "p95": 346.67,
+   "p99": 350.03,
+   "errors": 0,
+   "errorCodes": {},
+   "cpuMsPerReq": 337.934,
+   "rssMb": 74,
+   "bytesPerReq": 9389
+  },
+  {
+   "id": "mixed",
+   "name": "Смешанная нагрузка (60% комнаты, 20% расписание, 10% мои, 5% поиск, 5% запись)",
+   "requests": 3577,
+   "rps": 595,
+   "p50": 28.96,
+   "p95": 99.09,
+   "p99": 151.99,
+   "errors": 4,
+   "errorCodes": {
+    "400": 4
+   },
+   "cpuMsPerReq": 1.684,
+   "rssMb": 271,
+   "bytesPerReq": 746
+  }
+ ]
+}

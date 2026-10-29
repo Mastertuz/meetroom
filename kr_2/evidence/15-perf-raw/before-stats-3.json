@@ -1,24 +1,24 @@
 {
-  "label": "before-1m-stats-2",
+  "label": "before-stats-3",
   "appDir": "/tmp/perf-baseline",
   "concurrency": 1,
   "seconds": 20,
-  "openMs": 0.7580829999999992,
+  "openMs": 0.7984170000000006,
   "idleRssMb": 81,
   "node": "v24.15.0",
   "rows": [
     {
       "id": "stats",
       "name": "GET /admin/stats (статистика)",
-      "requests": 62,
+      "requests": 60,
       "rps": 3,
-      "p50": 325.13,
-      "p95": 333.46,
-      "p99": 378.17,
+      "p50": 340.06,
+      "p95": 346.67,
+      "p99": 350.03,
       "errors": 0,
       "errorCodes": {},
-      "cpuMsPerReq": 324.835,
-      "rssMb": 75,
+      "cpuMsPerReq": 337.934,
+      "rssMb": 74,
       "bytesPerReq": 9389
     }
   ]

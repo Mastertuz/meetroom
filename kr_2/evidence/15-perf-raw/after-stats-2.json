@@ -1,0 +1,25 @@
+{
+  "label": "after-stats-2",
+  "appDir": "/Users/mastertuz67/mirea/sem5/SPO/kr_2/app",
+  "concurrency": 1,
+  "seconds": 20,
+  "openMs": 545.711417,
+  "idleRssMb": 85,
+  "node": "v24.15.0",
+  "rows": [
+    {
+      "id": "stats",
+      "name": "GET /admin/stats (статистика)",
+      "requests": 138336,
+      "rps": 6917,
+      "p50": 0.14,
+      "p95": 0.16,
+      "p99": 0.2,
+      "errors": 0,
+      "errorCodes": {},
+      "cpuMsPerReq": 0.124,
+      "rssMb": 137,
+      "bytesPerReq": 9389
+    }
+  ]
+}

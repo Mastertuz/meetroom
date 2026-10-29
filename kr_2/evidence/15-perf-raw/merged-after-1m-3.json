@@ -1,0 +1,150 @@
+{
+ "openMs": 550.882791,
+ "idleRssMb": 85,
+ "rows": [
+  {
+   "id": "rooms_cached",
+   "name": "GET /rooms (один и тот же запрос)",
+   "requests": 121072,
+   "rps": 20178,
+   "p50": 0.93,
+   "p95": 1.29,
+   "p99": 1.97,
+   "errors": 0,
+   "errorCodes": {},
+   "cpuMsPerReq": 0.05,
+   "rssMb": 144,
+   "bytesPerReq": 6460
+  },
+  {
+   "id": "rooms_varied",
+   "name": "GET /rooms (разные фильтры)",
+   "requests": 100555,
+   "rps": 16756,
+   "p50": 1.13,
+   "p95": 2.05,
+   "p99": 2.39,
+   "errors": 0,
+   "errorCodes": {},
+   "cpuMsPerReq": 0.062,
+   "rssMb": 236,
+   "bytesPerReq": 675
+  },
+  {
+   "id": "free_search",
+   "name": "GET /rooms (поиск свободных на интервал)",
+   "requests": 36227,
+   "rps": 6035,
+   "p50": 3.11,
+   "p95": 5.77,
+   "p99": 6.35,
+   "errors": 0,
+   "errorCodes": {},
+   "cpuMsPerReq": 0.176,
+   "rssMb": 260,
+   "bytesPerReq": 6429
+  },
+  {
+   "id": "schedule",
+   "name": "GET /rooms/{id}/schedule",
+   "requests": 160759,
+   "rps": 26793,
+   "p50": 0.7,
+   "p95": 1.32,
+   "p99": 1.48,
+   "errors": 0,
+   "errorCodes": {},
+   "cpuMsPerReq": 0.038,
+   "rssMb": 260,
+   "bytesPerReq": 259
+  },
+  {
+   "id": "my",
+   "name": "GET /bookings/my",
+   "requests": 136274,
+   "rps": 22713,
+   "p50": 0.8,
+   "p95": 1.58,
+   "p99": 1.82,
+   "errors": 0,
+   "errorCodes": {},
+   "cpuMsPerReq": 0.044,
+   "rssMb": 260,
+   "bytesPerReq": 56
+  },
+  {
+   "id": "invitations",
+   "name": "GET /bookings/invitations",
+   "requests": 136070,
+   "rps": 22678,
+   "p50": 0.82,
+   "p95": 1.56,
+   "p99": 1.71,
+   "errors": 0,
+   "errorCodes": {},
+   "cpuMsPerReq": 0.044,
+   "rssMb": 260,
+   "bytesPerReq": 56
+  },
+  {
+   "id": "notifications",
+   "name": "GET /notifications",
+   "requests": 59111,
+   "rps": 9849,
+   "p50": 1.92,
+   "p95": 3.64,
+   "p99": 3.93,
+   "errors": 0,
+   "errorCodes": {},
+   "cpuMsPerReq": 0.104,
+   "rssMb": 263,
+   "bytesPerReq": 3438
+  },
+  {
+   "id": "create",
+   "name": "POST /bookings (создание брони)",
+   "requests": 10000,
+   "rps": 5538,
+   "p50": 2.43,
+   "p95": 7.6,
+   "p99": 9.44,
+   "errors": 185,
+   "errorCodes": {
+    "400": 185
+   },
+   "cpuMsPerReq": 0.159,
+   "rssMb": 265,
+   "bytesPerReq": 308
+  },
+  {
+   "id": "stats",
+   "name": "GET /admin/stats (статистика)",
+   "requests": 139482,
+   "rps": 6974,
+   "p50": 0.14,
+   "p95": 0.16,
+   "p99": 0.2,
+   "errors": 0,
+   "errorCodes": {},
+   "cpuMsPerReq": 0.124,
+   "rssMb": 141,
+   "bytesPerReq": 9389
+  },
+  {
+   "id": "mixed",
+   "name": "Смешанная нагрузка (60% комнаты, 20% расписание, 10% мои, 5% поиск, 5% запись)",
+   "requests": 83330,
+   "rps": 13886,
+   "p50": 1.29,
+   "p95": 2.42,
+   "p99": 6.4,
+   "errors": 78,
+   "errorCodes": {
+    "400": 78
+   },
+   "cpuMsPerReq": 0.073,
+   "rssMb": 264,
+   "bytesPerReq": 797
+  }
+ ]
+}
