@@ -1,0 +1,16 @@
+Смоук-тест: https://localhost:18443
+  OK    GET /api/health = ok
+  OK    GET /api/ready = ready, схема применена
+  OK    GET /api/v1/rooms отдаёт список комнат
+  OK    заголовок HSTS присутствует (только для https)
+  OK    заголовок CSP от приложения проходит через nginx
+  OK    версия nginx не раскрывается
+  OK    /metrics снаружи закрыт (404)
+  OK    X-Request-Id возвращается клиенту
+  OK    документация API открывается
+  OK    файлы с отпечатком кэшируются навсегда и отдаются из кэша nginx
+  OK    без входа доступ к броням закрыт (401)
+  OK    HTTP перенаправляет на HTTPS (301)
+  OK    вход администратора выдаёт токен
+  OK    cookie сессии: HttpOnly, Secure, SameSite=Strict
+Все проверки пройдены

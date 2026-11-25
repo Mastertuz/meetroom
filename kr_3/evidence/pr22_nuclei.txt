@@ -1,0 +1,29 @@
+                     __     _
+   ____  __  _______/ /__  (_)
+  / __ \/ / / / ___/ / _ \/ /
+ / / / / /_/ / /__/ /  __/ /
+/_/ /_/\__,_/\___/_/\___/_/   v3.11.1
+		projectdiscovery.io
+[INF] nuclei-templates are not installed, installing...
+[INF] Successfully installed nuclei-templates at /root/nuclei-templates
+[INF] Current nuclei version: v3.11.1 (latest)
+[INF] Current nuclei-templates version: v10.5.2 (latest)
+[INF] New templates added in latest release: 121
+[INF] Templates loaded for current scan: 3308
+[INF] Executing 3308 signed templates from projectdiscovery/nuclei-templates
+[INF] Targets loaded for current scan: 1
+[INF] Templates clustered: 1259 (Reduced 1194 Requests)
+[waf-detect:nginxgeneric] [http] [info] https://nginx:8443
+[tls-version] [ssl] [info] nginx:8443 ["tls12"]
+[tls-version] [ssl] [info] nginx:8443 ["tls13"]
+[http-missing-security-headers:x-permitted-cross-domain-policies] [http] [info] https://nginx:8443
+[http-missing-security-headers:cross-origin-embedder-policy] [http] [info] https://nginx:8443
+[http-missing-security-headers:cross-origin-resource-policy] [http] [info] https://nginx:8443
+[tech-detect:nginx] [http] [info] https://nginx:8443
+[INF] Skipped nginx:5814 from target list as found unresponsive permanently: Get "https://nginx:5814/autopass": cause="port closed or filtered" address=nginx:5814 chain="connection refused"
+[mismatched-ssl-certificate] [ssl] [info] nginx:8443 ["CN: localhost"]
+[self-signed-ssl] [ssl] [low] nginx:8443
+[ssl-dns-names] [ssl] [info] nginx:8443 ["localhost"]
+[INF] [http-to-https-tracker] HTTP-to-HTTPS port corrections: Detections=1 Corrections=1 TrackedPorts=1
+[INF] Scan completed in 3m. 10 matches found.
+[INF] HTTP connections: 5527 total, 2478 new, 3049 reused (55.2%)

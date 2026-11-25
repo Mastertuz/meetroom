@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>MeetRoom — бронирование переговорных</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="modulepreload" href="/js/api.js">
+  <link rel="modulepreload" href="/js/dom.js">
+  <link rel="modulepreload" href="/js/store.js">
+  <link rel="modulepreload" href="/js/session.js">
+  <script type="module" src="/js/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Перейти к содержимому</a>
+
+  <header class="topbar">
+    <div class="brand"><span class="logo" aria-hidden="true"></span>MeetRoom</div>
+    <nav id="nav" class="hidden" aria-label="Основная навигация">
+      <a class="tab" href="#/rooms" data-view="rooms">Комнаты</a>
+      <a class="tab" href="#/my" data-view="my">Мои брони</a>
+      <a class="tab" href="#/invites" data-view="invites">Приглашения</a>
+      <a class="tab" href="#/profile" data-view="profile">Профиль</a>
+      <a class="tab hidden" href="#/admin" data-view="admin" id="adminTab">Администрирование</a>
+    </nav>
+    <div id="userBox" class="user hidden">
+      <div class="bell-wrap">
+        <button id="bellBtn" class="icon-btn" aria-haspopup="true" aria-expanded="false" aria-controls="bellPanel">
+          <span aria-hidden="true">🔔</span>
+          <span class="visually-hidden">Уведомления</span>
+          <span id="bellBadge" class="badge-count hidden" aria-hidden="true">0</span>
+        </button>
+        <div id="bellPanel" class="bell-panel hidden" role="region" aria-label="Уведомления">
+          <div class="bell-head">
+            <strong>Уведомления</strong>
+            <button id="readAllBtn" class="link" type="button">Прочитать все</button>
+          </div>
+          <ul id="bellList" class="bell-list"></ul>
+          <p id="bellEmpty" class="muted pad hidden">Новых уведомлений нет.</p>
+        </div>
+      </div>
+      <span id="userName" class="user-name"></span>
+      <button id="logoutBtn" class="link" type="button">Выйти</button>
+    </div>
+  </header>
+
+  <div id="offline" class="offline hidden" role="status">Нет связи с сервером. Данные могут быть неактуальны.</div>
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <main id="main" tabindex="-1">
+    <!-- Вход / регистрация -->
+    <section id="authView" class="card narrow hidden" aria-labelledby="authTitle">
+      <h1 id="authTitle">Вход в систему</h1>
+      <div class="segmented" role="group" aria-label="Режим">
+        <button id="showLogin" class="seg active" type="button" aria-pressed="true">Вход</button>
+        <button id="showRegister" class="seg" type="button" aria-pressed="false">Регистрация</button>
+      </div>
+      <form id="authForm" novalidate>
+        <label class="hidden" id="nameField">Имя
+          <input name="name" autocomplete="name" maxlength="100">
+        </label>
+        <label>Email
+          <input name="email" type="email" autocomplete="username" required maxlength="254">
+        </label>
+        <label>Пароль
+          <input name="password" type="password" autocomplete="current-password" required minlength="8" maxlength="128" aria-describedby="pwdHint">
+        </label>
+        <p class="hint hidden" id="pwdHint">Не менее 8 символов, буквы и цифры.</p>
+        <p id="authError" class="form-error hidden" role="alert"></p>
+        <button type="submit" class="primary wide" id="authSubmit">Войти</button>
+      </form>
+    </section>
+
+    <!-- Комнаты -->
+    <section id="roomsView" class="hidden" aria-labelledby="roomsTitle">
+      <h1 id="roomsTitle" class="visually-hidden">Поиск переговорной</h1>
+      <form id="searchForm" class="card filters" role="search">
+        <div class="filters-main">
+          <label>Дата <input type="date" name="date" required></label>
+          <label>С <input type="time" name="from" step="900" value="10:00" required></label>
+          <label>До <input type="time" name="to" step="900" value="11:00" required></label>
+          <label>Мест не менее <input type="number" name="minCapacity" min="1" max="500" value="1" inputmode="numeric"></label>
+          <label class="grow">Поиск <input type="search" name="q" maxlength="100" placeholder="Название или описание"></label>
+        </div>
+        <fieldset class="chips" aria-label="Оборудование">
+          <legend>Оборудование</legend>
+          <div id="equipmentChips" class="chip-row"></div>
+        </fieldset>
+        <div class="filters-foot">
+          <label class="check"><input type="checkbox" name="onlyFree" checked> Только свободные в это время</label>
+          <label>Сортировка
+            <select name="sort">
+              <option value="capacity">По вместимости ↑</option>
+              <option value="-capacity">По вместимости ↓</option>
+              <option value="name">По названию</option>
+              <option value="floor">По этажу</option>
+            </select>
+          </label>
+          <button class="primary" type="submit">Найти</button>
+        </div>
+      </form>
+      <p id="roomsSummary" class="muted summary" aria-live="polite"></p>
+      <div id="roomList" class="rooms"></div>
+      <div class="center"><button id="moreRooms" class="hidden" type="button">Показать ещё</button></div>
+    </section>
+
+    <!-- Мои бронирования -->
+    <section id="myView" class="hidden" aria-labelledby="myTitle">
+      <div class="card">
+        <h1 id="myTitle">Мои бронирования</h1>
+        <label class="check"><input type="checkbox" id="showAll"> Показать прошедшие и отменённые</label>
+        <div class="table-wrap"><table class="table">
+          <caption class="visually-hidden">Бронирования, где вы организатор</caption>
+          <thead><tr><th scope="col">Комната</th><th scope="col">Тема</th><th scope="col">Дата</th><th scope="col">Время</th><th scope="col">Статус</th><th scope="col"><span class="visually-hidden">Действия</span></th></tr></thead>
+          <tbody id="myBookings"></tbody>
+        </table></div>
+        <p id="myEmpty" class="empty hidden">Бронирований пока нет. Перейдите в «Комнаты», чтобы забронировать переговорную.</p>
+        <div class="center"><button id="moreMy" class="hidden" type="button">Показать ещё</button></div>
+      </div>
+    </section>
+
+    <!-- Приглашения -->
+    <section id="invitesView" class="hidden" aria-labelledby="invTitle">
+      <div class="card">
+        <h1 id="invTitle">Меня пригласили</h1>
+        <div class="table-wrap"><table class="table">
+          <caption class="visually-hidden">Предстоящие встречи, на которые вас пригласили</caption>
+          <thead><tr><th scope="col">Тема</th><th scope="col">Организатор</th><th scope="col">Комната</th><th scope="col">Дата</th><th scope="col">Время</th></tr></thead>
+          <tbody id="invites"></tbody>
+        </table></div>
+        <p id="invitesEmpty" class="empty hidden">Приглашений пока нет.</p>
+      </div>
+    </section>
+
+    <!-- Профиль -->
+    <section id="profileView" class="hidden" aria-labelledby="profTitle">
+      <div class="card">
+        <h1 id="profTitle">Профиль и безопасность</h1>
+        <h2>Устройства</h2>
+        <div class="table-wrap"><table class="table">
+          <caption class="visually-hidden">Устройства, на которых выполнен вход</caption>
+          <thead><tr><th scope="col">Устройство</th><th scope="col">Адрес</th><th scope="col">Активность</th><th scope="col"><span class="visually-hidden">Действия</span></th></tr></thead>
+          <tbody id="sessionList"></tbody>
+        </table></div>
+        <button id="logoutAllBtn" type="button">Выйти на всех устройствах</button>
+      </div>
+      <div class="card">
+        <h2>Смена пароля</h2>
+        <form id="passwordForm" class="grid-form">
+          <label>Текущий пароль <input name="current" type="password" autocomplete="current-password" required></label>
+          <label>Новый пароль <input name="next" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>
+          <button class="primary" type="submit">Сменить пароль</button>
+        </form>
+      </div>
+      <div class="card">
+        <h2>Мои отзывы</h2>
+        <ul id="myFeedback" class="plain-list"></ul>
+        <p id="myFeedbackEmpty" class="muted hidden">Отзывов пока нет. Кнопка «Оставить отзыв» — внизу страницы.</p>
+      </div>
+      <div class="card">
+        <h2>Мои данные</h2>
+        <p class="muted">Статистика действий собирается без имени и адреса и хранится 90 дней. Настройка браузера «Не отслеживать» её отключает.</p>
+        <button id="exportBtn" type="button">Скачать мои данные</button>
+        <form id="deleteForm" class="grid-form">
+          <label>Пароль для удаления учётной записи <input name="password" type="password" autocomplete="current-password" required></label>
+          <button class="danger" type="submit">Удалить учётную запись</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Администрирование -->
+    <section id="adminView" class="hidden" aria-labelledby="admTitle">
+      <div class="card">
+        <h1 id="admTitle">Администрирование</h1>
+        <div id="stats" class="stats"></div>
+        <div class="table-wrap"><table class="table">
+          <caption class="visually-hidden">Комнаты и их загрузка</caption>
+          <thead><tr><th scope="col">Комната</th><th scope="col">Оборудование</th><th scope="col">Активных броней</th><th scope="col">Забронировано, ч</th><th scope="col"><span class="visually-hidden">Действия</span></th></tr></thead>
+          <tbody id="roomLoad"></tbody>
+        </table></div>
+      </div>
+      <div class="card">
+        <h2>Добавить комнату</h2>
+        <form id="roomForm" class="grid-form">
+          <label>Название <input name="name" required maxlength="100"></label>
+          <label>Мест <input name="capacity" type="number" min="1" max="500" required></label>
+          <label>Этаж <input name="floor" type="number" min="-5" max="100" required></label>
+          <label>Описание <input name="description" maxlength="500"></label>
+          <button class="primary" type="submit">Добавить</button>
+        </form>
+      </div>
+      <div class="card">
+        <h2>Справочник оборудования</h2>
+        <ul id="equipmentList" class="tag-list"></ul>
+        <form id="equipmentForm" class="grid-form">
+          <label>Код <input name="code" required pattern="[a-z][a-z0-9_]+" maxlength="30" placeholder="flipchart" aria-describedby="codeHint" title="Строчные латинские буквы, цифры и «_», первая — буква">
+            <span id="codeHint" class="hint">Строчные латинские буквы, цифры и «_»: flipchart, web_cam</span></label>
+          <label>Название <input name="name" required maxlength="60" placeholder="Флипчарт"></label>
+          <button class="primary" type="submit">Добавить</button>
+        </form>
+      </div>
+      <div class="card">
+        <h2>Активность пользователей</h2>
+        <label class="inline">Период
+          <select id="activityDays"><option value="1">сегодня</option><option value="7" selected>7 дней</option><option value="30">30 дней</option><option value="90">90 дней</option></select>
+        </label>
+        <div id="activityTotals" class="stats"></div>
+        <div class="insights">
+          <div><h3>Путь до брони (сессии)</h3><div id="activityFunnel"></div></div>
+          <div><h3>Устройства (сессии)</h3><div id="activityDevices"></div></div>
+          <div><h3>Частые действия</h3><div id="activityEvents"></div></div>
+        </div>
+        <div class="table-wrap"><table class="table">
+          <caption class="visually-hidden">Активность по дням</caption>
+          <thead><tr><th scope="col">День</th><th scope="col">Пользователей</th><th scope="col">Сессий</th><th scope="col">Действий</th></tr></thead>
+          <tbody id="activityDaysTable"></tbody>
+        </table></div>
+      </div>
+      <div class="card">
+        <h2>Отзывы</h2>
+        <p id="feedbackSummary" class="muted"></p>
+        <ul id="feedbackList" class="plain-list"></ul>
+      </div>
+      <div class="card">
+        <h2>Пользователи</h2>
+        <form id="usersForm" class="grid-form" role="search">
+          <label>Имя или email <input id="usersSearch" type="search" maxlength="50"></label>
+          <button type="submit">Найти</button>
+        </form>
+        <div class="table-wrap"><table class="table">
+          <caption class="visually-hidden">Учётные записи</caption>
+          <thead><tr><th scope="col">Имя</th><th scope="col">Email</th><th scope="col">Роль</th><th scope="col">Состояние</th><th scope="col"><span class="visually-hidden">Действия</span></th></tr></thead>
+          <tbody id="usersList"></tbody>
+        </table></div>
+      </div>
+      <div class="card">
+        <h2>Состояние базы данных</h2>
+        <div id="dbInfo" class="muted"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Диалог бронирования / переноса -->
+  <dialog id="bookDialog" aria-labelledby="bookTitle">
+    <form id="bookForm" method="dialog">
+      <h2 id="bookTitle">Бронирование</h2>
+      <div id="timelineBox"></div>
+      <label>Тема встречи <input name="title" required maxlength="200"></label>
+      <div class="row">
+        <label>Дата <input type="date" name="date" required></label>
+        <label>С <input type="time" name="from" step="900" required></label>
+        <label>До <input type="time" name="to" step="900" required></label>
+      </div>
+      <div id="freeWindows" class="free-windows"></div>
+      <label id="repeatField">Повторять
+        <select name="weeks">
+          <option value="1">не повторять</option><option value="2">2 недели подряд</option><option value="3">3 недели подряд</option><option value="4">4 недели подряд</option>
+        </select>
+      </label>
+      <div class="participants">
+        <label>Участники <input type="search" id="userSearch" autocomplete="off" placeholder="Начните вводить имя" aria-controls="userResults" aria-describedby="capHint"></label>
+        <ul id="userResults" class="suggest hidden" role="listbox" aria-label="Найденные сотрудники"></ul>
+        <ul id="chosenUsers" class="tag-list" aria-label="Приглашённые"></ul>
+        <p id="capHint" class="hint"></p>
+      </div>
+      <p class="hint">Рабочие дни, 08:00–21:00, шаг 15 минут, от 15 минут до 4 часов.</p>
+      <p id="bookError" class="form-error hidden" role="alert"></p>
+      <div class="actions">
+        <button type="button" id="bookCancel">Закрыть</button>
+        <button type="submit" class="primary" value="ok" id="bookSubmit">Забронировать</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Диалог оборудования комнаты -->
+  <dialog id="equipDialog" aria-labelledby="equipTitle">
+    <form id="equipForm" method="dialog">
+      <h2 id="equipTitle">Оборудование</h2>
+      <div id="equipChecks" class="check-list"></div>
+      <div class="actions">
+        <button type="button" id="equipCancel">Закрыть</button>
+        <button type="submit" class="primary" value="ok">Сохранить</button>
+      </div>
+    </form>
+  </dialog>
+
+  <button id="feedbackBtn" class="feedback-btn hidden" type="button">Оставить отзыв</button>
+  <dialog id="feedbackDialog" aria-labelledby="fbTitle">
+    <form id="feedbackForm" method="dialog">
+      <h2 id="fbTitle">Ваш отзыв</h2>
+      <fieldset class="stars"><legend>Оценка</legend>
+        <label><input type="radio" name="rating" value="1" required> 1</label>
+        <label><input type="radio" name="rating" value="2"> 2</label>
+        <label><input type="radio" name="rating" value="3"> 3</label>
+        <label><input type="radio" name="rating" value="4"> 4</label>
+        <label><input type="radio" name="rating" value="5"> 5 — отлично</label>
+      </fieldset>
+      <label>О чём
+        <select name="category" required>
+          <option value="idea">Идея</option><option value="bug">Ошибка</option><option value="usability">Удобство</option><option value="other">Другое</option>
+        </select>
+      </label>
+      <label>Сообщение <textarea name="message" rows="4" minlength="5" maxlength="1000" required></textarea></label>
+      <p id="feedbackError" class="form-error hidden" role="alert"></p>
+      <div class="actions">
+        <button type="button" id="feedbackCancel">Закрыть</button>
+        <button type="submit" class="primary" value="ok">Отправить</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Подтверждение действия (вместо window.confirm: доступен с клавиатуры и стилизуется) -->
+  <dialog id="confirmDialog" aria-labelledby="confirmText">
+    <form method="dialog">
+      <p id="confirmText"></p>
+      <div class="actions">
+        <button value="cancel" id="confirmNo">Нет</button>
+        <button value="ok" class="danger-solid" id="confirmYes">Да</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

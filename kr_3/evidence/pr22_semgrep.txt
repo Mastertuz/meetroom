@@ -1,0 +1,5 @@
+Semgrep 1.100.0: p/javascript, p/nodejs, p/owasp-top-ten, p/secrets. Файлов: 135 находок: 4
+deploy/certs/tls.key строка 1 detected-private-key ERROR
+deploy/nginx/default.conf.template строка 2 request-host-used WARNING
+deploy/nginx/default.conf.template строка 24 request-host-used WARNING
+deploy/nginx/proxy.inc строка 4 request-host-used WARNING

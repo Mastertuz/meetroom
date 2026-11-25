@@ -1,0 +1,49 @@
+=== smoke
+     ✓ запись: создано или отказ по правилам
+     ✓ чтение 200
+   ✓ checks.........................: 100.00% 95 out of 95
+     http_req_duration..............: avg=5.71ms   min=772.75µs med=2.49ms   max=32.96ms  p(90)=21.48ms  p(95)=23.45ms 
+       { expected_response:true }...: avg=5.71ms   min=772.75µs med=2.49ms   max=32.96ms  p(90)=21.48ms  p(95)=23.45ms 
+     ✓ { kind:read }................: avg=2.42ms   min=1.25ms   med=2.28ms   max=5.07ms   p(90)=3.47ms   p(95)=3.97ms  
+     ✓ { kind:write }...............: avg=2.16ms   min=772.75µs med=1.8ms    max=4.16ms   p(90)=3.91ms   p(95)=3.96ms  
+     http_req_failed................: 0.00%   0 out of 129
+     http_req_receiving.............: avg=71.94µs  min=13.95µs  med=66.79µs  max=478.54µs p(90)=113.54µs p(95)=134.2µs 
+     http_reqs......................: 129     12.204915/s
+     iterations.....................: 95      8.988115/s
+=== ramp
+     ✓ чтение 200
+     ✓ запись: создано или отказ по правилам
+     booking_conflicts..............: 108     0.977677/s
+   ✓ checks.........................: 100.00% 57467 out of 57467
+     http_req_duration..............: avg=3.05ms   min=180µs    med=1.5ms    max=50.07ms  p(90)=7.11ms   p(95)=10.25ms 
+       { expected_response:true }...: avg=3.05ms   min=180µs    med=1.5ms    max=50.07ms  p(90)=7.11ms   p(95)=10.25ms 
+     ✓ { kind:read }................: avg=3.09ms   min=180µs    med=1.48ms   max=48.83ms  p(90)=7.24ms   p(95)=10.43ms 
+     ✓ { kind:write }...............: avg=2.88ms   min=258.25µs med=1.58ms   max=50.07ms  p(90)=6.47ms   p(95)=9.22ms  
+     http_req_failed................: 0.00%   0 out of 63155
+     http_req_receiving.............: avg=29.12µs  min=3.25µs   med=21.54µs  max=2.22ms   p(90)=55.12µs  p(95)=72.7µs  
+     http_reqs......................: 63155   571.71456/s
+     iterations.....................: 57467   520.223587/s
+=== spike
+     ✓ чтение 200
+     ✓ запись: создано или отказ по правилам
+     booking_conflicts..............: 163     2.158903/s
+   ✓ checks.........................: 100.00% 69991 out of 69991
+     http_req_duration..............: avg=3.96ms   min=152.79µs med=1.15ms   max=66.63ms  p(90)=8.85ms   p(95)=17.65ms 
+       { expected_response:true }...: avg=3.96ms   min=152.79µs med=1.15ms   max=66.63ms  p(90)=8.85ms   p(95)=17.65ms 
+     ✓ { kind:read }................: avg=4.08ms   min=152.79µs med=1.13ms   max=66.63ms  p(90)=9.19ms   p(95)=18.75ms 
+     ✓ { kind:write }...............: avg=3.42ms   min=222.75µs med=1.21ms   max=64.37ms  p(90)=7.85ms   p(95)=12.94ms 
+     http_req_failed................: 0.00%   0 out of 76952
+     http_req_receiving.............: avg=24.03µs  min=3.16µs   med=15.66µs  max=3.44ms   p(90)=48.62µs  p(95)=64.08µs 
+     http_reqs......................: 76952   1019.214127/s
+     iterations.....................: 69991   927.017049/s
+=== soak 10 минут
+     ✓ чтение 200
+     ✓ запись: создано или отказ по правилам
+     booking_conflicts..............: 379     0.601139/s
+   ✓ checks.........................: 100.00% 176695 out of 176695
+     ✓ { kind:read }................: avg=3.23ms   min=131.16µs med=1.99ms   max=155.57ms p(90)=7.41ms   p(95)=9.82ms  
+     ✓ { kind:write }...............: avg=3.29ms   min=286.37µs med=2.16ms   max=103.31ms p(90)=7.24ms   p(95)=9.74ms  
+     http_req_failed................: 0.00%   0 out of 194021
+     http_reqs......................: 194021  307.740492/s
+RSS, МБ, каждую минуту:
+89.6 91.1 90.6 90.6 89.8 93.1 92.7 91.4 90.4 94.8 93.4 92.2 

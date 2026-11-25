@@ -1,0 +1,1 @@
+{ "name": "meetroom-dbcompare", "private": true, "description": "Отдельные зависимости стенда сравнения СУБД: в приложение не входят", "dependencies": { "pg": "8.13.1" } }

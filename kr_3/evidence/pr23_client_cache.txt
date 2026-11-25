@@ -1,0 +1,11 @@
+2.0 (node) первое {"kb":60.3,"reqs":6,"cached":0,"dcl":82,"fcp":76}
+2.0 (node) повторное {"kb":3.9,"reqs":8,"cached":2,"dcl":57,"fcp":60}
+2.0 (node) повторное {"kb":3.9,"reqs":8,"cached":2,"dcl":42,"fcp":44}
+3.0 (node) первое {"kb":36.6,"reqs":13,"cached":2,"dcl":55,"fcp":52}
+3.0 (node) повторное {"kb":1.7,"reqs":11,"cached":0,"dcl":38,"fcp":38}
+3.0 (node) повторное {"kb":1.7,"reqs":11,"cached":0,"dcl":39,"fcp":40}
+3.0 (nginx, TLS) первое {"kb":33.5,"reqs":13,"cached":2,"dcl":64,"fcp":64}
+3.0 (nginx, TLS) повторное {"kb":33.4,"reqs":13,"cached":2,"dcl":46,"fcp":48}
+3.0 (nginx, TLS) повторное {"kb":33.4,"reqs":13,"cached":2,"dcl":48,"fcp":48}
+размеры файлов фронтенда: без сжатия / gzip / brotli
+81.2 27.2 22.6 КБ

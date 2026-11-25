@@ -1,0 +1,801 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark">
+  <title>MeetRoom API 3.0.0 — документация</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/docs/docs.css">
+</head>
+<body>
+<header class="topbar"><div class="brand"><span class="logo" aria-hidden="true"></span>MeetRoom API 3.0.0</div><nav><a class="tab" href="/">Приложение</a><a class="tab" href="/api/openapi.yaml">openapi.yaml</a></nav></header>
+<main>
+<h1>Документация API</h1>
+<div class="card"><p>REST API монолитного веб-приложения для бронирования переговорных комнат.</p><p><strong>Версионирование.</strong> Актуальная версия — <code>/api/v1</code>. Прежние адреса <code>/api/*</code> работают как алиас и возвращают заголовки <code>Deprecation: true</code> и <code>Link: &lt;…&gt;; rel=&quot;successor-version&quot;</code>.</p><p><strong>Аутентификация.</strong> Access-токен — JWT (HS256) на 15 минут в заголовке <code>Authorization: Bearer &lt;token&gt;</code>. Refresh-токен — одноразовый, в cookie <code>mr_refresh</code> (HttpOnly, SameSite=Strict); обмен — <code>POST /auth/refresh</code>. Отзыв сессии (выход, смена пароля, блокировка) действует сразу: сессия проверяется при каждом запросе.</p><p><strong>Авторизация.</strong> RBAC: роли <code>user</code> и <code>admin</code> — наборы разрешений; 401 — нет входа, 403 — нет разрешения.</p><p><strong>Формат.</strong> Только <code>application/json</code> (иначе 415/406). Время — локальное время офиса, <code>YYYY-MM-DDTHH:MM</code>.</p><p><strong>Ошибки.</strong> Единый формат <code>{ &quot;error&quot;: { &quot;code&quot;, &quot;message&quot;, &quot;details?&quot;, &quot;requestId&quot; } }</code>. <code>requestId</code> совпадает с заголовком <code>X-Request-Id</code> и попадает в журнал сервера.</p><p><strong>Пагинация.</strong> Параметры <code>limit</code> и <code>offset</code>; в ответе блок <code>page</code>, заголовки <code>X-Total-Count</code> и <code>Link</code> (rel=next/prev).</p><p><strong>Условные запросы.</strong> <code>GET /rooms/{id}</code> отдаёт <code>ETag</code>; <code>If-None-Match</code> → 304. <code>PATCH /rooms/{id}</code> принимает <code>If-Match</code> (412 при конфликте версий).</p><p><strong>Идемпотентность.</strong> <code>POST /bookings</code> принимает <code>Idempotency-Key</code>: повтор с тем же ключом и телом вернёт сохранённый ответ с заголовком <code>Idempotent-Replay: true</code>.</p><p>Операций: 47. Создано автоматически из openapi.yaml.</p></div>
+<section class="card"><h2>Вход и сессии</h2><details class="op" id="POST-auth-register">
+  <summary><span class="m post">POST</span> <code>/api/v1/auth/register</code> <span>Регистрация (роль всегда user)</span> <span class="tag">без входа</span></summary>
+  
+  <h4>Тело запроса</h4><pre>{
+  &quot;email&quot;: &quot;anna@corp.ru&quot;,
+  &quot;name&quot;: &quot;строка&quot;,
+  &quot;password&quot;: &quot;строка&quot;
+}</pre>
+  <h4>Ответы</h4><ul><li><code>201</code> Создан</li><li><code>400</code> Ошибка валидации</li><li><code>409</code> Конфликт данных</li><li><code>429</code> Превышен лимит запросов (заголовок Retry-After)</li></ul>
+  <pre>{
+  &quot;token&quot;: &quot;строка&quot;,
+  &quot;expiresIn&quot;: 900,
+  &quot;user&quot;: {
+    &quot;id&quot;: 1,
+    &quot;email&quot;: &quot;anna@corp.ru&quot;,
+    &quot;name&quot;: &quot;строка&quot;,
+    &quot;role&quot;: &quot;user&quot;
+  }
+}</pre>
+</details>
+<details class="op" id="POST-auth-login">
+  <summary><span class="m post">POST</span> <code>/api/v1/auth/login</code> <span>Вход</span> <span class="tag">без входа</span></summary>
+  
+  <h4>Тело запроса</h4><pre>{
+  &quot;email&quot;: &quot;строка&quot;,
+  &quot;password&quot;: &quot;строка&quot;
+}</pre>
+  <h4>Ответы</h4><ul><li><code>200</code> OK</li><li><code>401</code> Нужна авторизация</li><li><code>429</code> Превышен лимит запросов (заголовок Retry-After)</li></ul>
+  <pre>{
+  &quot;token&quot;: &quot;строка&quot;,
+  &quot;expiresIn&quot;: 900,
+  &quot;user&quot;: {
+    &quot;id&quot;: 1,
+    &quot;email&quot;: &quot;anna@corp.ru&quot;,
+    &quot;name&quot;: &quot;строка&quot;,
+    &quot;role&quot;: &quot;user&quot;
+  }
+}</pre>
+</details>
+<details class="op" id="GET-auth-me">
+  <summary><span class="m get">GET</span> <code>/api/v1/auth/me</code> <span>Текущий пользователь</span> <span class="tag">вход</span></summary>
+  
+  
+  <h4>Ответы</h4><ul><li><code>200</code> OK</li><li><code>401</code> Нужна авторизация</li></ul>
+  <pre>{
+  &quot;user&quot;: {
+    &quot;id&quot;: 1,
+    &quot;email&quot;: &quot;anna@corp.ru&quot;,
+    &quot;name&quot;: &quot;строка&quot;,
+    &quot;role&quot;: &quot;user&quot;
+  }
+}</pre>
+</details>
+<details class="op" id="POST-auth-refresh">
+  <summary><span class="m post">POST</span> <code>/api/v1/auth/refresh</code> <span>Обновить access-токен (refresh-токен одноразовый, повторное использование отзывает сессию)</span> <span class="tag">cookie</span></summary>
+  
+  
+  <h4>Ответы</h4><ul><li><code>200</code> OK</li><li><code>401</code> Нужна авторизация</li><li><code>403</code> Недостаточно прав</li><li><code>429</code> Превышен лимит запросов (заголовок Retry-After)</li></ul>
+  <pre>{
+  &quot;token&quot;: &quot;строка&quot;,
+  &quot;expiresIn&quot;: 900,
+  &quot;user&quot;: {
+    &quot;id&quot;: 1,
+    &quot;email&quot;: &quot;anna@corp.ru&quot;,
+    &quot;name&quot;: &quot;строка&quot;,
+    &quot;role&quot;: &quot;user&quot;
+  }
+}</pre>
+</details>
+<details class="op" id="POST-auth-logout">
+  <summary><span class="m post">POST</span> <code>/api/v1/auth/logout</code> <span>Выйти на этом устройстве</span> <span class="tag">вход</span></summary>
+  
+  
+  <h4>Ответы</h4><ul><li><code>204</code> Сессия завершена</li><li><code>401</code> Нужна авторизация</li></ul>
+  
+</details>
+<details class="op" id="POST-auth-logout-all">
+  <summary><span class="m post">POST</span> <code>/api/v1/auth/logout-all</code> <span>Выйти на всех устройствах</span> <span class="tag">вход</span></summary>
+  
+  
+  <h4>Ответы</h4><ul><li><code>200</code> OK</li><li><code>401</code> Нужна авторизация</li></ul>
+  <pre>{
+  &quot;revoked&quot;: 1
+}</pre>
+</details>
+<details class="op" id="GET-auth-sessions">
+  <summary><span class="m get">GET</span> <code>/api/v1/auth/sessions</code> <span>Мои действующие сессии (устройства)</span> <span class="tag">вход</span></summary>
+  
+  
+  <h4>Ответы</h4><ul><li><code>200</code> OK</li><li><code>401</code> Нужна авторизация</li></ul>
+  <pre>{
+  &quot;sessions&quot;: [
+    {
+      &quot;id&quot;: &quot;3f0c9a52-6e1b-4a0e-9d52-0d6b1d1d2f10&quot;,
+      &quot;device&quot;: &quot;desktop&quot;,
+      &quot;browser&quot;: &quot;Chrome&quot;,
+      &quot;ip&quot;: &quot;строка&quot;,
+      &quot;current&quot;: true,
+      &quot;createdAt&quot;: &quot;2026-12-01T10:00:00Z&quot;,
+      &quot;lastUsedAt&quot;: &quot;2026-12-01T10:00:00Z&quot;
+    }
+  ]
+}</pre>
+</details>
+<details class="op" id="DELETE-auth-sessions-id-">
+  <summary><span class="m delete">DELETE</span> <code>/api/v1/auth/sessions/{id}</code> <span>Завершить выбранную сессию</span> <span class="tag">вход</span></summary>
+  <h4>Параметры</h4><table class="table"><tbody><tr><td><code>id</code></td><td>в пути, обязателен</td><td> string</td></tr></tbody></table>
+  
+  <h4>Ответы</h4><ul><li><code>204</code> Завершена</li><li><code>400</code> Ошибка валидации</li><li><code>401</code> Нужна авторизация</li><li><code>404</code> Не найдено</li></ul>
+  
+</details>
+<details class="op" id="POST-auth-password">
+  <summary><span class="m post">POST</span> <code>/api/v1/auth/password</code> <span>Сменить пароль (остальные сессии завершаются)</span> <span class="tag">вход</span></summary>
+  
+  <h4>Тело запроса</h4><pre>{
+  &quot;currentPassword&quot;: &quot;строка&quot;,
+  &quot;newPassword&quot;: &quot;строка&quot;
+}</pre>
+  <h4>Ответы</h4><ul><li><code>200</code> OK</li><li><code>400</code> Ошибка валидации</li><li><code>401</code> Нужна авторизация</li><li><code>429</code> Превышен лимит запросов (заголовок Retry-After)</li></ul>
+  <pre>{
+  &quot;revokedSessions&quot;: 1
+}</pre>
+</details></section>
+<section class="card"><h2>Комнаты</h2><details class="op" id="GET-rooms">
+  <summary><span class="m get">GET</span> <code>/api/v1/rooms</code> <span>Список комнат (фильтры, поиск, сортировка, пагинация)</span> <span class="tag">без входа</span></summary>
+  <h4>Параметры</h4><table class="table"><tbody><tr><td><code>minCapacity</code></td><td>в запросе</td><td> integer</td></tr><tr><td><code>floor</code></td><td>в запросе</td><td> integer</td></tr><tr><td><code>equipment</code></td><td>в запросе</td><td>Коды через запятую; комната должна иметь всё перечисленное string</td></tr><tr><td><code>q</code></td><td>в запросе</td><td>Поиск по названию и описанию string</td></tr><tr><td><code>sort</code></td><td>в запросе</td><td>Поля: name, capacity, floor, id; «-» — по убыванию string</td></tr><tr><td><code>from</code></td><td>в запросе</td><td>Только свободные в интервале (вместе с to) string</td></tr><tr><td><code>to</code></td><td>в запросе</td><td> string</td></tr><tr><td><code>limit</code></td><td>в запросе</td><td> integer</td></tr><tr><td><code>offset</code></td><td>в запросе</td><td> integer</td></tr></tbody></table>
+  
+  <h4>Ответы</h4><ul><li><code>200</code> OK</li><li><code>400</code> Ошибка валидации</li></ul>
+  <pre>{
+  &quot;rooms&quot;: [
+    {
+      &quot;id&quot;: 1,
+      &quot;name&quot;: &quot;Бета&quot;,
+      &quot;capacity&quot;: 8,
+      &quot;floor&quot;: 2,
+      &quot;description&quot;: &quot;строка&quot;,
+      &quot;equipment&quot;: [
+        {
+          &quot;code&quot;: &quot;projector&quot;,
+          &quot;name&quot;: &quot;Проектор&quot;,
+          &quot;quantity&quot;: 1
+        }
+      ],
+      &quot;hasProjector&quot;: true,
+      &quot;isActive&quot;: true,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;page&quot;: {
+    &quot;limit&quot;: 1,
+    &quot;offset&quot;: 1,
+    &quot;total&quot;: 1
+  }
+}</pre>
+</details>
+<details class="op" id="POST-rooms">
+  <summary><span class="m post">POST</span> <code>/api/v1/rooms</code> <span>Создать комнату (admin)</span> <span class="tag">администратор</span></summary>
+  
+  <h4>Тело запроса</h4><pre>{
+  &quot;name&quot;: &quot;строка&quot;,
+  &quot;capacity&quot;: 1,
+  &quot;floor&quot;: -5,
+  &quot;description&quot;: &quot;строка&quot;,
+  &quot;equipment&quot;: [
+    {
+      &quot;code&quot;: &quot;строка&quot;,
+      &quot;quantity&quot;: 1
+    }
+  ]
+}</pre>
+  <h4>Ответы</h4><ul><li><code>201</code> Создана</li><li><code>400</code> Ошибка валидации</li><li><code>403</code> Недостаточно прав</li><li><code>409</code> Конфликт данных</li></ul>
+  <pre>{
+  &quot;room&quot;: {
+    &quot;id&quot;: 1,
+    &quot;name&quot;: &quot;Бета&quot;,
+    &quot;capacity&quot;: 8,
+    &quot;floor&quot;: 2,
+    &quot;description&quot;: &quot;строка&quot;,
+    &quot;equipment&quot;: [
+      {
+        &quot;code&quot;: &quot;projector&quot;,
+        &quot;name&quot;: &quot;Проектор&quot;,
+        &quot;quantity&quot;: 1
+      }
+    ],
+    &quot;hasProjector&quot;: true,
+    &quot;isActive&quot;: true,
+    &quot;version&quot;: 1
+  }
+}</pre>
+</details>
+<details class="op" id="GET-rooms-id-">
+  <summary><span class="m get">GET</span> <code>/api/v1/rooms/{id}</code> <span>Комната по id (ETag, поддерживает If-None-Match)</span> <span class="tag">без входа</span></summary>
+  <h4>Параметры</h4><table class="table"><tbody><tr><td><code>id</code></td><td>в пути, обязателен</td><td> integer</td></tr></tbody></table>
+  
+  <h4>Ответы</h4><ul><li><code>200</code> OK</li><li><code>304</code> Не изменялась</li><li><code>404</code> Не найдено</li></ul>
+  <pre>{
+  &quot;room&quot;: {
+    &quot;id&quot;: 1,
+    &quot;name&quot;: &quot;Бета&quot;,
+    &quot;capacity&quot;: 8,
+    &quot;floor&quot;: 2,
+    &quot;description&quot;: &quot;строка&quot;,
+    &quot;equipment&quot;: [
+      {
+        &quot;code&quot;: &quot;projector&quot;,
+        &quot;name&quot;: &quot;Проектор&quot;,
+        &quot;quantity&quot;: 1
+      }
+    ],
+    &quot;hasProjector&quot;: true,
+    &quot;isActive&quot;: true,
+    &quot;version&quot;: 1
+  }
+}</pre>
+</details>
+<details class="op" id="PATCH-rooms-id-">
+  <summary><span class="m patch">PATCH</span> <code>/api/v1/rooms/{id}</code> <span>Изменить комнату (admin); If-Match защищает от потерянного обновления</span> <span class="tag">администратор</span></summary>
+  <h4>Параметры</h4><table class="table"><tbody><tr><td><code>id</code></td><td>в пути, обязателен</td><td> integer</td></tr><tr><td><code>If-Match</code></td><td>заголовок</td><td>Значение ETag string</td></tr></tbody></table>
+  <h4>Тело запроса</h4><pre>{
+  &quot;name&quot;: &quot;строка&quot;,
+  &quot;capacity&quot;: 1,
+  &quot;floor&quot;: -5,
+  &quot;description&quot;: &quot;строка&quot;,
+  &quot;equipment&quot;: [
+    {
+      &quot;code&quot;: &quot;строка&quot;,
+      &quot;quantity&quot;: 1
+    }
+  ]
+}</pre>
+  <h4>Ответы</h4><ul><li><code>200</code> OK</li><li><code>400</code> Ошибка валидации</li><li><code>403</code> Недостаточно прав</li><li><code>404</code> Не найдено</li><li><code>412</code> Версия ресурса устарела</li></ul>
+  <pre>{
+  &quot;room&quot;: {
+    &quot;id&quot;: 1,
+    &quot;name&quot;: &quot;Бета&quot;,
+    &quot;capacity&quot;: 8,
+    &quot;floor&quot;: 2,
+    &quot;description&quot;: &quot;строка&quot;,
+    &quot;equipment&quot;: [
+      {
+        &quot;code&quot;: &quot;projector&quot;,
+        &quot;name&quot;: &quot;Проектор&quot;,
+        &quot;quantity&quot;: 1
+      }
+    ],
+    &quot;hasProjector&quot;: true,
+    &quot;isActive&quot;: true,
+    &quot;version&quot;: 1
+  }
+}</pre>
+</details>
+<details class="op" id="DELETE-rooms-id-">
+  <summary><span class="m delete">DELETE</span> <code>/api/v1/rooms/{id}</code> <span>Удалить комнату (мягкое удаление, admin)</span> <span class="tag">администратор</span></summary>
+  <h4>Параметры</h4><table class="table"><tbody><tr><td><code>id</code></td><td>в пути, обязателен</td><td> integer</td></tr></tbody></table>
+  
+  <h4>Ответы</h4><ul><li><code>204</code> Удалена</li><li><code>403</code> Недостаточно прав</li><li><code>404</code> Не найдено</li></ul>
+  
+</details>
+<details class="op" id="PUT-rooms-id-equipment">
+  <summary><span class="m put">PUT</span> <code>/api/v1/rooms/{id}/equipment</code> <span>Заменить набор оборудования комнаты (admin, идемпотентно)</span> <span class="tag">администратор</span></summary>
+  <h4>Параметры</h4><table class="table"><tbody><tr><td><code>id</code></td><td>в пути, обязателен</td><td> integer</td></tr></tbody></table>
+  <h4>Тело запроса</h4><pre>{
+  &quot;equipment&quot;: [
+    {
+      &quot;code&quot;: &quot;строка&quot;,
+      &quot;quantity&quot;: 1
+    }
+  ]
+}</pre>
+  <h4>Ответы</h4><ul><li><code>200</code> OK</li><li><code>400</code> Ошибка валидации</li><li><code>403</code> Недостаточно прав</li><li><code>404</code> Не найдено</li></ul>
+  <pre>{
+  &quot;room&quot;: {
+    &quot;id&quot;: 1,
+    &quot;name&quot;: &quot;Бета&quot;,
+    &quot;capacity&quot;: 8,
+    &quot;floor&quot;: 2,
+    &quot;description&quot;: &quot;строка&quot;,
+    &quot;equipment&quot;: [
+      {
+        &quot;code&quot;: &quot;projector&quot;,
+        &quot;name&quot;: &quot;Проектор&quot;,
+        &quot;quantity&quot;: 1
+      }
+    ],
+    &quot;hasProjector&quot;: true,
+    &quot;isActive&quot;: true,
+    &quot;version&quot;: 1
+  }
+}</pre>
+</details>
+<details class="op" id="GET-rooms-id-schedule">
+  <summary><span class="m get">GET</span> <code>/api/v1/rooms/{id}/schedule</code> <span>Занятость комнаты на день</span> <span class="tag">вход</span></summary>
+  <h4>Параметры</h4><table class="table"><tbody><tr><td><code>id</code></td><td>в пути, обязателен</td><td> integer</td></tr><tr><td><code>date</code></td><td>в запросе, обязателен</td><td> string</td></tr></tbody></table>
+  
+  <h4>Ответы</h4><ul><li><code>200</code> OK</li><li><code>401</code> Нужна авторизация</li><li><code>404</code> Не найдено</li></ul>
+  
+</details></section>
+<section class="card"><h2>Оборудование</h2><details class="op" id="GET-equipment">
+  <summary><span class="m get">GET</span> <code>/api/v1/equipment</code> <span>Справочник оборудования</span> <span class="tag">без входа</span></summary>
+  
+  
+  <h4>Ответы</h4><ul><li><code>200</code> OK</li></ul>
+  <pre>{
+  &quot;equipment&quot;: [
+    {
+      &quot;id&quot;: 1,
+      &quot;code&quot;: &quot;строка&quot;,
+      &quot;name&quot;: &quot;строка&quot;,
+      &quot;roomsCount&quot;: 1
+    }
+  ]
+}</pre>
+</details>
+<details class="op" id="POST-equipment">
+  <summary><span class="m post">POST</span> <code>/api/v1/equipment</code> <span>Добавить оборудование (admin)</span> <span class="tag">администратор</span></summary>
+  
+  <h4>Тело запроса</h4><pre>{
+  &quot;code&quot;: &quot;flipchart&quot;,
+  &quot;name&quot;: &quot;строка&quot;
+}</pre>
+  <h4>Ответы</h4><ul><li><code>201</code> Создано</li><li><code>400</code> Ошибка валидации</li><li><code>403</code> Недостаточно прав</li><li><code>409</code> Конфликт данных</li></ul>
+  
+</details>
+<details class="op" id="DELETE-equipment-id-">
+  <summary><span class="m delete">DELETE</span> <code>/api/v1/equipment/{id}</code> <span>Удалить оборудование (admin); 409, если назначено комнатам</span> <span class="tag">администратор</span></summary>
+  <h4>Параметры</h4><table class="table"><tbody><tr><td><code>id</code></td><td>в пути, обязателен</td><td> integer</td></tr></tbody></table>
+  
+  <h4>Ответы</h4><ul><li><code>204</code> Удалено</li><li><code>403</code> Недостаточно прав</li><li><code>404</code> Не найдено</li><li><code>409</code> Конфликт данных</li></ul>
+  
+</details></section>
+<section class="card"><h2>Бронирования</h2><details class="op" id="POST-bookings">
+  <summary><span class="m post">POST</span> <code>/api/v1/bookings</code> <span>Создать бронь (с участниками); поддерживает Idempotency-Key</span> <span class="tag">вход</span></summary>
+  <h4>Параметры</h4><table class="table"><tbody><tr><td><code>Idempotency-Key</code></td><td>заголовок</td><td>Уникальный ключ запроса, 8–100 символов string</td></tr></tbody></table>
+  <h4>Тело запроса</h4><pre>{
+  &quot;roomId&quot;: 2,
+  &quot;title&quot;: &quot;Планёрка&quot;,
+  &quot;start&quot;: &quot;2026-09-22T10:00&quot;,
+  &quot;end&quot;: &quot;2026-09-22T11:00&quot;,
+  &quot;participantIds&quot;: [
+    1
+  ]
+}</pre>
+  <h4>Ответы</h4><ul><li><code>201</code> Создана (или повтор с тем же ключом — тот же ответ и Idempotent-Replay)</li><li><code>400</code> Ошибка валидации</li><li><code>401</code> Нужна авторизация</li><li><code>404</code> Не найдено</li><li><code>409</code> Конфликт данных</li><li><code>422</code> Idempotency-Key использован с другим запросом</li></ul>
+  <pre>{
+  &quot;booking&quot;: {
+    &quot;id&quot;: 1,
+    &quot;roomId&quot;: 1,
+    &quot;roomName&quot;: &quot;строка&quot;,
+    &quot;title&quot;: &quot;строка&quot;,
+    &quot;start&quot;: &quot;2026-09-22 10:00&quot;,
+    &quot;end&quot;: &quot;2026-09-22 11:00&quot;,
+    &quot;status&quot;: &quot;active&quot;,
+    &quot;seriesId&quot;: 1,
+    &quot;createdAt&quot;: &quot;строка&quot;,
+    &quot;organizer&quot;: {
+      &quot;id&quot;: 1,
+      &quot;name&quot;: &quot;строка&quot;
+    },
+    &quot;participants&quot;: [
+      {
+        &quot;id&quot;: 1,
+        &quot;name&quot;: &quot;строка&quot;
+      }
+    ],
+    &quot;isOrganizer&quot;: true
+  }
+}</pre>
+</details>
+<details class="op" id="GET-bookings-my">
+  <summary><span class="m get">GET</span> <code>/api/v1/bookings/my</code> <span>Мои брони (как организатора)</span> <span class="tag">вход</span></summary>
+  <h4>Параметры</h4><table class="table"><tbody><tr><td><code>all</code></td><td>в запросе</td><td>Включая прошедшие и отменённые boolean</td></tr><tr><td><code>limit</code></td><td>в запросе</td><td> integer</td></tr><tr><td><code>offset</code></td><td>в запросе</td><td> integer</td></tr></tbody></table>
+  
+  <h4>Ответы</h4><ul><li><code>200</code> OK</li><li><code>401</code> Нужна авторизация</li></ul>
+  
+</details>
+<details class="op" id="GET-bookings-invitations">
+  <summary><span class="m get">GET</span> <code>/api/v1/bookings/invitations</code> <span>Встречи, на которые меня пригласили</span> <span class="tag">вход</span></summary>
+  <h4>Параметры</h4><table class="table"><tbody><tr><td><code>limit</code></td><td>в запросе</td><td> integer</td></tr><tr><td><code>offset</code></td><td>в запросе</td><td> integer</td></tr></tbody></table>
+  
+  <h4>Ответы</h4><ul><li><code>200</code> OK</li><li><code>401</code> Нужна авторизация</li></ul>
+  
+</details>
+<details class="op" id="POST-bookings-series">
+  <summary><span class="m post">POST</span> <code>/api/v1/bookings/series</code> <span>Создать еженедельную серию (целиком или никак)</span> <span class="tag">вход</span></summary>
+  <h4>Параметры</h4><table class="table"><tbody><tr><td><code>Idempotency-Key</code></td><td>заголовок</td><td>Уникальный ключ запроса, 8–100 символов string</td></tr></tbody></table>
+  <h4>Тело запроса</h4><pre>{
+  &quot;roomId&quot;: 2,
+  &quot;title&quot;: &quot;Планёрка&quot;,
+  &quot;start&quot;: &quot;2026-09-22T10:00&quot;,
+  &quot;end&quot;: &quot;2026-09-22T11:00&quot;,
+  &quot;participantIds&quot;: [
+    1
+  ],
+  &quot;weeks&quot;: 2
+}</pre>
+  <h4>Ответы</h4><ul><li><code>201</code> Создана</li><li><code>400</code> Ошибка валидации</li><li><code>401</code> Нужна авторизация</li><li><code>404</code> Не найдено</li><li><code>409</code> Конфликт данных</li></ul>
+  <pre>{
+  &quot;seriesId&quot;: 1,
+  &quot;bookings&quot;: [
+    {
+      &quot;id&quot;: 1,
+      &quot;roomId&quot;: 1,
+      &quot;roomName&quot;: &quot;строка&quot;,
+      &quot;title&quot;: &quot;строка&quot;,
+      &quot;start&quot;: &quot;2026-09-22 10:00&quot;,
+      &quot;end&quot;: &quot;2026-09-22 11:00&quot;,
+      &quot;status&quot;: &quot;active&quot;,
+      &quot;seriesId&quot;: 1,
+      &quot;createdAt&quot;: &quot;строка&quot;,
+      &quot;organizer&quot;: {
+        &quot;id&quot;: 1,
+        &quot;name&quot;: &quot;строка&quot;
+      },
+      &quot;participants&quot;: [
+        {
+          &quot;id&quot;: 1,
+          &quot;name&quot;: &quot;строка&quot;
+        }
+      ],
+      &quot;isOrganizer&quot;: true
+    }
+  ]
+}</pre>
+</details>
+<details class="op" id="DELETE-bookings-series-id-">
+  <summary><span class="m delete">DELETE</span> <code>/api/v1/bookings/series/{id}</code> <span>Отменить будущие брони серии</span> <span class="tag">вход</span></summary>
+  <h4>Параметры</h4><table class="table"><tbody><tr><td><code>id</code></td><td>в пути, обязателен</td><td> integer</td></tr></tbody></table>
+  
+  <h4>Ответы</h4><ul><li><code>200</code> OK</li><li><code>401</code> Нужна авторизация</li><li><code>403</code> Недостаточно прав</li><li><code>404</code> Не найдено</li></ul>
+  <pre>{
+  &quot;cancelled&quot;: 1
+}</pre>
+</details>
+<details class="op" id="GET-bookings-id-">
+  <summary><span class="m get">GET</span> <code>/api/v1/bookings/{id}</code> <span>Бронь (организатор, участник или администратор)</span> <span class="tag">вход</span></summary>
+  <h4>Параметры</h4><table class="table"><tbody><tr><td><code>id</code></td><td>в пути, обязателен</td><td> integer</td></tr></tbody></table>
+  
+  <h4>Ответы</h4><ul><li><code>200</code> OK</li><li><code>401</code> Нужна авторизация</li><li><code>403</code> Недостаточно прав</li><li><code>404</code> Не найдено</li></ul>
+  <pre>{
+  &quot;booking&quot;: {
+    &quot;id&quot;: 1,
+    &quot;roomId&quot;: 1,
+    &quot;roomName&quot;: &quot;строка&quot;,
+    &quot;title&quot;: &quot;строка&quot;,
+    &quot;start&quot;: &quot;2026-09-22 10:00&quot;,
+    &quot;end&quot;: &quot;2026-09-22 11:00&quot;,
+    &quot;status&quot;: &quot;active&quot;,
+    &quot;seriesId&quot;: 1,
+    &quot;createdAt&quot;: &quot;строка&quot;,
+    &quot;organizer&quot;: {
+      &quot;id&quot;: 1,
+      &quot;name&quot;: &quot;строка&quot;
+    },
+    &quot;participants&quot;: [
+      {
+        &quot;id&quot;: 1,
+        &quot;name&quot;: &quot;строка&quot;
+      }
+    ],
+    &quot;isOrganizer&quot;: true
+  }
+}</pre>
+</details>
+<details class="op" id="PATCH-bookings-id-">
+  <summary><span class="m patch">PATCH</span> <code>/api/v1/bookings/{id}</code> <span>Перенести или изменить бронь (организатор или администратор)</span> <span class="tag">вход</span></summary>
+  <h4>Параметры</h4><table class="table"><tbody><tr><td><code>id</code></td><td>в пути, обязателен</td><td> integer</td></tr></tbody></table>
+  <h4>Тело запроса</h4><pre>{
+  &quot;roomId&quot;: 1,
+  &quot;title&quot;: &quot;строка&quot;,
+  &quot;start&quot;: &quot;2026-09-22T10:00&quot;,
+  &quot;end&quot;: &quot;2026-09-22T11:00&quot;,
+  &quot;participantIds&quot;: [
+    1
+  ]
+}</pre>
+  <h4>Ответы</h4><ul><li><code>200</code> OK</li><li><code>400</code> Ошибка валидации</li><li><code>403</code> Недостаточно прав</li><li><code>404</code> Не найдено</li><li><code>409</code> Конфликт данных</li></ul>
+  
+</details>
+<details class="op" id="DELETE-bookings-id-">
+  <summary><span class="m delete">DELETE</span> <code>/api/v1/bookings/{id}</code> <span>Отменить бронь</span> <span class="tag">вход</span></summary>
+  <h4>Параметры</h4><table class="table"><tbody><tr><td><code>id</code></td><td>в пути, обязателен</td><td> integer</td></tr></tbody></table>
+  
+  <h4>Ответы</h4><ul><li><code>204</code> Отменена</li><li><code>400</code> Ошибка валидации</li><li><code>403</code> Недостаточно прав</li><li><code>404</code> Не найдено</li></ul>
+  
+</details></section>
+<section class="card"><h2>Пользователи</h2><details class="op" id="GET-users">
+  <summary><span class="m get">GET</span> <code>/api/v1/users</code> <span>Поиск сотрудников для приглашения (только id и имя, от 2 символов, до 10 результатов)</span> <span class="tag">вход</span></summary>
+  <h4>Параметры</h4><table class="table"><tbody><tr><td><code>q</code></td><td>в запросе, обязателен</td><td> string</td></tr></tbody></table>
+  
+  <h4>Ответы</h4><ul><li><code>200</code> OK</li><li><code>400</code> Ошибка валидации</li><li><code>401</code> Нужна авторизация</li></ul>
+  <pre>{
+  &quot;users&quot;: [
+    {
+      &quot;id&quot;: 1,
+      &quot;name&quot;: &quot;строка&quot;
+    }
+  ]
+}</pre>
+</details>
+<details class="op" id="GET-users-me-export">
+  <summary><span class="m get">GET</span> <code>/api/v1/users/me/export</code> <span>Выгрузить свои данные (JSON)</span> <span class="tag">вход</span></summary>
+  
+  
+  <h4>Ответы</h4><ul><li><code>200</code> OK</li><li><code>401</code> Нужна авторизация</li></ul>
+  
+</details>
+<details class="op" id="DELETE-users-me">
+  <summary><span class="m delete">DELETE</span> <code>/api/v1/users/me</code> <span>Удалить учётную запись (обезличивание, отмена будущих броней)</span> <span class="tag">вход</span></summary>
+  
+  <h4>Тело запроса</h4><pre>{
+  &quot;password&quot;: &quot;строка&quot;
+}</pre>
+  <h4>Ответы</h4><ul><li><code>200</code> OK</li><li><code>400</code> Ошибка валидации</li><li><code>401</code> Нужна авторизация</li></ul>
+  <pre>{
+  &quot;cancelledBookings&quot;: 1
+}</pre>
+</details></section>
+<section class="card"><h2>Уведомления</h2><details class="op" id="GET-notifications">
+  <summary><span class="m get">GET</span> <code>/api/v1/notifications</code> <span>Мои уведомления</span> <span class="tag">вход</span></summary>
+  <h4>Параметры</h4><table class="table"><tbody><tr><td><code>unread</code></td><td>в запросе</td><td> boolean</td></tr><tr><td><code>limit</code></td><td>в запросе</td><td> integer</td></tr><tr><td><code>offset</code></td><td>в запросе</td><td> integer</td></tr></tbody></table>
+  
+  <h4>Ответы</h4><ul><li><code>200</code> OK, содержит счётчик unread</li><li><code>401</code> Нужна авторизация</li></ul>
+  <pre>{
+  &quot;notifications&quot;: [
+    {
+      &quot;id&quot;: 1,
+      &quot;type&quot;: &quot;booking_invited&quot;,
+      &quot;message&quot;: &quot;строка&quot;,
+      &quot;bookingId&quot;: 1,
+      &quot;isRead&quot;: true,
+      &quot;createdAt&quot;: &quot;строка&quot;
+    }
+  ],
+  &quot;unread&quot;: 1,
+  &quot;page&quot;: {
+    &quot;limit&quot;: 1,
+    &quot;offset&quot;: 1,
+    &quot;total&quot;: 1
+  }
+}</pre>
+</details>
+<details class="op" id="POST-notifications-read-all">
+  <summary><span class="m post">POST</span> <code>/api/v1/notifications/read-all</code> <span>Пометить все прочитанными</span> <span class="tag">вход</span></summary>
+  
+  
+  <h4>Ответы</h4><ul><li><code>200</code> OK</li><li><code>401</code> Нужна авторизация</li></ul>
+  
+</details>
+<details class="op" id="PATCH-notifications-id-">
+  <summary><span class="m patch">PATCH</span> <code>/api/v1/notifications/{id}</code> <span>Пометить прочитанным</span> <span class="tag">вход</span></summary>
+  <h4>Параметры</h4><table class="table"><tbody><tr><td><code>id</code></td><td>в пути, обязателен</td><td> integer</td></tr></tbody></table>
+  <h4>Тело запроса</h4><pre>{
+  &quot;isRead&quot;: true
+}</pre>
+  <h4>Ответы</h4><ul><li><code>200</code> OK</li><li><code>404</code> Не найдено</li></ul>
+  
+</details></section>
+<section class="card"><h2>Отзывы</h2><details class="op" id="POST-feedback">
+  <summary><span class="m post">POST</span> <code>/api/v1/feedback</code> <span>Оставить отзыв</span> <span class="tag">вход</span></summary>
+  
+  <h4>Тело запроса</h4><pre>{
+  &quot;rating&quot;: 1,
+  &quot;category&quot;: &quot;bug&quot;,
+  &quot;message&quot;: &quot;строка&quot;
+}</pre>
+  <h4>Ответы</h4><ul><li><code>201</code> Принят</li><li><code>400</code> Ошибка валидации</li><li><code>401</code> Нужна авторизация</li><li><code>429</code> Превышен лимит запросов (заголовок Retry-After)</li></ul>
+  <pre>{
+  &quot;feedback&quot;: {
+    &quot;id&quot;: 1,
+    &quot;rating&quot;: 1,
+    &quot;category&quot;: &quot;строка&quot;,
+    &quot;message&quot;: &quot;строка&quot;,
+    &quot;status&quot;: &quot;new&quot;,
+    &quot;reply&quot;: &quot;строка&quot;,
+    &quot;createdAt&quot;: &quot;строка&quot;,
+    &quot;handledAt&quot;: &quot;строка&quot;,
+    &quot;author&quot;: &quot;строка&quot;
+  }
+}</pre>
+</details>
+<details class="op" id="GET-feedback-my">
+  <summary><span class="m get">GET</span> <code>/api/v1/feedback/my</code> <span>Мои отзывы и ответы на них</span> <span class="tag">вход</span></summary>
+  
+  
+  <h4>Ответы</h4><ul><li><code>200</code> OK</li><li><code>401</code> Нужна авторизация</li></ul>
+  <pre>{
+  &quot;feedback&quot;: [
+    {
+      &quot;id&quot;: 1,
+      &quot;rating&quot;: 1,
+      &quot;category&quot;: &quot;строка&quot;,
+      &quot;message&quot;: &quot;строка&quot;,
+      &quot;status&quot;: &quot;new&quot;,
+      &quot;reply&quot;: &quot;строка&quot;,
+      &quot;createdAt&quot;: &quot;строка&quot;,
+      &quot;handledAt&quot;: &quot;строка&quot;,
+      &quot;author&quot;: &quot;строка&quot;
+    }
+  ]
+}</pre>
+</details></section>
+<section class="card"><h2>Активность</h2><details class="op" id="POST-activity">
+  <summary><span class="m post">POST</span> <code>/api/v1/activity</code> <span>Сообщить о действии в интерфейсе (белый список событий; DNT и Sec-GPC учитываются)</span> <span class="tag">вход</span></summary>
+  
+  <h4>Тело запроса</h4><pre>{
+  &quot;event&quot;: &quot;view.rooms&quot;
+}</pre>
+  <h4>Ответы</h4><ul><li><code>202</code> Принято</li><li><code>400</code> Ошибка валидации</li><li><code>401</code> Нужна авторизация</li></ul>
+  <pre>{
+  &quot;recorded&quot;: true
+}</pre>
+</details></section>
+<section class="card"><h2>Администрирование</h2><details class="op" id="GET-admin-activity">
+  <summary><span class="m get">GET</span> <code>/api/v1/admin/activity</code> <span>Активность пользователей за период (admin)</span> <span class="tag">администратор</span></summary>
+  <h4>Параметры</h4><table class="table"><tbody><tr><td><code>days</code></td><td>в запросе</td><td> integer</td></tr></tbody></table>
+  
+  <h4>Ответы</h4><ul><li><code>200</code> OK</li><li><code>400</code> Ошибка валидации</li><li><code>403</code> Недостаточно прав</li></ul>
+  <pre>{
+  &quot;period&quot;: {
+    &quot;from&quot;: &quot;строка&quot;,
+    &quot;to&quot;: &quot;строка&quot;,
+    &quot;days&quot;: 1
+  },
+  &quot;totals&quot;: {
+    &quot;events&quot;: 1,
+    &quot;visitors&quot;: 1,
+    &quot;sessions&quot;: 1,
+    &quot;avgSessionSeconds&quot;: 1
+  },
+  &quot;byDay&quot;: [
+    {}
+  ],
+  &quot;byEvent&quot;: [
+    {}
+  ],
+  &quot;byHour&quot;: [
+    {}
+  ],
+  &quot;devices&quot;: [
+    {
+      &quot;device&quot;: &quot;строка&quot;,
+      &quot;sessions&quot;: 1
+    }
+  ],
+  &quot;funnel&quot;: {
+    &quot;opened&quot;: 1,
+    &quot;searched&quot;: 1,
+    &quot;choseRoom&quot;: 1,
+    &quot;booked&quot;: 1
+  },
+  &quot;dropped&quot;: 1
+}</pre>
+</details>
+<details class="op" id="GET-admin-users">
+  <summary><span class="m get">GET</span> <code>/api/v1/admin/users</code> <span>Учётные записи (admin)</span> <span class="tag">администратор</span></summary>
+  <h4>Параметры</h4><table class="table"><tbody><tr><td><code>q</code></td><td>в запросе</td><td> string</td></tr><tr><td><code>limit</code></td><td>в запросе</td><td> integer</td></tr><tr><td><code>offset</code></td><td>в запросе</td><td> integer</td></tr></tbody></table>
+  
+  <h4>Ответы</h4><ul><li><code>200</code> OK</li><li><code>403</code> Недостаточно прав</li></ul>
+  <pre>{
+  &quot;users&quot;: [
+    {
+      &quot;id&quot;: 1,
+      &quot;email&quot;: &quot;строка&quot;,
+      &quot;name&quot;: &quot;строка&quot;,
+      &quot;role&quot;: &quot;user&quot;,
+      &quot;isActive&quot;: true,
+      &quot;createdAt&quot;: &quot;строка&quot;
+    }
+  ],
+  &quot;page&quot;: {
+    &quot;limit&quot;: 1,
+    &quot;offset&quot;: 1,
+    &quot;total&quot;: 1
+  }
+}</pre>
+</details>
+<details class="op" id="PATCH-admin-users-id-">
+  <summary><span class="m patch">PATCH</span> <code>/api/v1/admin/users/{id}</code> <span>Сменить роль или заблокировать (admin)</span> <span class="tag">администратор</span></summary>
+  <h4>Параметры</h4><table class="table"><tbody><tr><td><code>id</code></td><td>в пути, обязателен</td><td> integer</td></tr></tbody></table>
+  <h4>Тело запроса</h4><pre>{
+  &quot;role&quot;: &quot;user&quot;,
+  &quot;isActive&quot;: true
+}</pre>
+  <h4>Ответы</h4><ul><li><code>200</code> OK</li><li><code>400</code> Ошибка валидации</li><li><code>403</code> Недостаточно прав</li><li><code>404</code> Не найдено</li></ul>
+  <pre>{
+  &quot;user&quot;: {
+    &quot;id&quot;: 1,
+    &quot;email&quot;: &quot;строка&quot;,
+    &quot;name&quot;: &quot;строка&quot;,
+    &quot;role&quot;: &quot;user&quot;,
+    &quot;isActive&quot;: true,
+    &quot;createdAt&quot;: &quot;строка&quot;
+  }
+}</pre>
+</details>
+<details class="op" id="GET-admin-feedback">
+  <summary><span class="m get">GET</span> <code>/api/v1/admin/feedback</code> <span>Отзывы и сводка оценок (admin)</span> <span class="tag">администратор</span></summary>
+  <h4>Параметры</h4><table class="table"><tbody><tr><td><code>status</code></td><td>в запросе</td><td> string</td></tr><tr><td><code>limit</code></td><td>в запросе</td><td> integer</td></tr><tr><td><code>offset</code></td><td>в запросе</td><td> integer</td></tr></tbody></table>
+  
+  <h4>Ответы</h4><ul><li><code>200</code> OK</li><li><code>400</code> Ошибка валидации</li><li><code>403</code> Недостаточно прав</li></ul>
+  <pre>{
+  &quot;feedback&quot;: [
+    {
+      &quot;id&quot;: 1,
+      &quot;rating&quot;: 1,
+      &quot;category&quot;: &quot;строка&quot;,
+      &quot;message&quot;: &quot;строка&quot;,
+      &quot;status&quot;: &quot;new&quot;,
+      &quot;reply&quot;: &quot;строка&quot;,
+      &quot;createdAt&quot;: &quot;строка&quot;,
+      &quot;handledAt&quot;: &quot;строка&quot;,
+      &quot;author&quot;: &quot;строка&quot;
+    }
+  ],
+  &quot;page&quot;: {
+    &quot;limit&quot;: 1,
+    &quot;offset&quot;: 1,
+    &quot;total&quot;: 1
+  }
+}</pre>
+</details>
+<details class="op" id="PATCH-admin-feedback-id-">
+  <summary><span class="m patch">PATCH</span> <code>/api/v1/admin/feedback/{id}</code> <span>Изменить статус отзыва и ответить автору (admin)</span> <span class="tag">администратор</span></summary>
+  <h4>Параметры</h4><table class="table"><tbody><tr><td><code>id</code></td><td>в пути, обязателен</td><td> integer</td></tr></tbody></table>
+  <h4>Тело запроса</h4><pre>{
+  &quot;status&quot;: &quot;new&quot;,
+  &quot;reply&quot;: &quot;строка&quot;
+}</pre>
+  <h4>Ответы</h4><ul><li><code>200</code> OK</li><li><code>400</code> Ошибка валидации</li><li><code>403</code> Недостаточно прав</li><li><code>404</code> Не найдено</li></ul>
+  <pre>{
+  &quot;feedback&quot;: {
+    &quot;id&quot;: 1,
+    &quot;rating&quot;: 1,
+    &quot;category&quot;: &quot;строка&quot;,
+    &quot;message&quot;: &quot;строка&quot;,
+    &quot;status&quot;: &quot;new&quot;,
+    &quot;reply&quot;: &quot;строка&quot;,
+    &quot;createdAt&quot;: &quot;строка&quot;,
+    &quot;handledAt&quot;: &quot;строка&quot;,
+    &quot;author&quot;: &quot;строка&quot;
+  }
+}</pre>
+</details>
+<details class="op" id="GET-admin-stats">
+  <summary><span class="m get">GET</span> <code>/api/v1/admin/stats</code> <span>Статистика загрузки (admin)</span> <span class="tag">администратор</span></summary>
+  
+  
+  <h4>Ответы</h4><ul><li><code>200</code> OK</li><li><code>403</code> Недостаточно прав</li></ul>
+  
+</details>
+<details class="op" id="GET-admin-audit">
+  <summary><span class="m get">GET</span> <code>/api/v1/admin/audit</code> <span>Журнал аудита (admin)</span> <span class="tag">администратор</span></summary>
+  <h4>Параметры</h4><table class="table"><tbody><tr><td><code>limit</code></td><td>в запросе</td><td> integer</td></tr><tr><td><code>offset</code></td><td>в запросе</td><td> integer</td></tr></tbody></table>
+  
+  <h4>Ответы</h4><ul><li><code>200</code> OK</li><li><code>403</code> Недостаточно прав</li></ul>
+  
+</details>
+<details class="op" id="GET-admin-db">
+  <summary><span class="m get">GET</span> <code>/api/v1/admin/db</code> <span>Состояние БД — версия схемы, объёмы, сроки хранения (admin)</span> <span class="tag">администратор</span></summary>
+  
+  
+  <h4>Ответы</h4><ul><li><code>200</code> OK</li><li><code>403</code> Недостаточно прав</li></ul>
+  
+</details></section>
+<section class="card"><h2>Эксплуатация</h2><details class="op" id="GET-api-health">
+  <summary><span class="m get">GET</span> <code>/api/health</code> <span>Liveness — процесс жив</span> <span class="tag">без входа</span></summary>
+  
+  
+  <h4>Ответы</h4><ul><li><code>200</code> OK</li></ul>
+  
+</details>
+<details class="op" id="GET-api-ready">
+  <summary><span class="m get">GET</span> <code>/api/ready</code> <span>Readiness — БД доступна, схема применена</span> <span class="tag">без входа</span></summary>
+  
+  
+  <h4>Ответы</h4><ul><li><code>200</code> Готов</li><li><code>503</code> Не готов</li></ul>
+  
+</details>
+<details class="op" id="GET-metrics">
+  <summary><span class="m get">GET</span> <code>/metrics</code> <span>Метрики Prometheus (токен сборщика METRICS_TOKEN или JWT администратора)</span> <span class="tag">вход</span></summary>
+  
+  
+  <h4>Ответы</h4><ul><li><code>200</code> text/plain; version=0.0.4</li><li><code>401</code> Нужна авторизация</li><li><code>403</code> Недостаточно прав</li></ul>
+  
+</details></section>
+</main>
+</body>
+</html>

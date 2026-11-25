@@ -1,0 +1,6 @@
+# Намеренно «шумный» релиз для проверки наблюдения после выкладки: запускается, проходит проверки, но сыплет ошибками в журнал.
+ARG BASE
+FROM ${BASE}
+ARG APP_VERSION
+ENV APP_VERSION=${APP_VERSION}
+CMD ["node", "-e", "setInterval(() => console.log(JSON.stringify({ level: 'error', msg: 'unhandled', error: 'учебная ошибка' })), 2000); require('/app/src/server.js')"]

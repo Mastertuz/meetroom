@@ -1,0 +1,25 @@
+== 1. Повторное использование refresh-токена
+22:17:46
+вход 200
+обмен токена 200 новый токен отличается: True
+повторное предъявление старого токена (украденного): 401
+новый токен той же сессии: 401
+== 2. Отказ приложения
+22:18:44 остановлен контейнер app
+22:20:29 контейнер запущен
+== Журнал приёмника оповещений (UTC)
+{"t":"2026-11-25T19:18:20.394Z","level":"error","msg":"alert","status":"firing","alert":"MeetRoomTokenReuse","severity":"critical","summary":"Повторно использован refresh-токен — возможна кража сессии","since":"2026-11-25T19:18:20.371Z"}
+{"t":"2026-11-25T19:20:05.384Z","level":"error","msg":"alert","status":"firing","alert":"MeetRoomDown","severity":"critical","summary":"MeetRoom недоступен","since":"2026-11-25T19:20:05.371Z"}
+== Тот же журнал из Loki (LogQL: {service="alert-receiver", msg="alert"})
+Unable to find image 'curlimages/curl:8.11.0' locally
+8.11.0: Pulling from curlimages/curl
+4ca545ee6d5d: Pulling fs layer
+c5cf9e2545c7: Pulling fs layer
+4ca545ee6d5d: Download complete
+c5cf9e2545c7: Download complete
+c5cf9e2545c7: Pull complete
+4ca545ee6d5d: Pull complete
+Digest: sha256:83a505ba2ba62f208ed6e410c268b7b9aa48f0f7b403c8108b9773b44199dbba
+Status: Downloaded newer image for curlimages/curl:8.11.0
+error {"t":"2026-11-25T19:20:05.384Z","level":"error","msg":"alert","status":"firing","alert":"MeetRoomDown","severity":"critical","summary":"MeetRoom недоступен","si
+error {"t":"2026-11-25T19:18:20.394Z","level":"error","msg":"alert","status":"firing","alert":"MeetRoomTokenReuse","severity":"critical","summary":"Повторно использов

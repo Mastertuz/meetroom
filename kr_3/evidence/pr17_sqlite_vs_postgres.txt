@@ -1,0 +1,5 @@
+# SQLite
+{"engine":"sqlite","rows":200000,"sizeMb":30,"free_1":{"ops":5000,"rps":30027,"p50":0.033,"p95":0.041,"nodeCpuMsPer1000":33.6},"my_1":{"ops":5000,"rps":86756,"p50":0.011,"p95":0.014,"nodeCpuMsPer1000":11.7},"create_1":{"ops":5000,"rps":23384,"p50":0.01,"p95":0.019,"nodeCpuMsPer1000":20.5},"rssMb":86.4,"crypto":{"scryptLoginUs":21080.9,"aesRow200bUs":3.71,"aesPage4kUs":5.83}}
+# PostgreSQL
+{"engine":"postgres","rows":200000,"sizeMb":54.2,"free_1":{"ops":5000,"rps":9755,"p50":0.1,"p95":0.126,"nodeCpuMsPer1000":36.3},"free_20":{"ops":20000,"rps":12612,"p50":0.459,"p95":1.018,"nodeCpuMsPer1000":29.6},"my_1":{"ops":5000,"rps":7597,"p50":0.128,"p95":0.155,"nodeCpuMsPer1000":33.6},"my_20":{"ops":20000,"rps":10360,"p50":0.537,"p95":1.064,"nodeCpuMsPer1000":29.6},"create_1":{"ops":5000,"rps":4369,"p50":0.222,"p95":0.26,"nodeCpuMsPer1000":100.7},"create_20":{"ops":5000,"rps":11749,"p50":1.566,"p95":2.415,"nodeCpuMsPer1000":87.6},"rssMb":198.7}
+{"pgServerCpuMsTotal": 9802, "pgServerMemory": "89.67MiB / 7.748GiB"}

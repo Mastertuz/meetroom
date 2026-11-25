@@ -1,0 +1,56 @@
+# Развёртывание без Docker: systemd-сервис на Linux-сервере (Ubuntu 24.04 / Debian 12).
+# Установка: см. deploy/provision-ubuntu.sh (создаёт пользователя, каталоги, ставит юниты).
+[Unit]
+Description=MeetRoom — бронирование переговорных
+Documentation=file:///opt/meetroom/README.md
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=meetroom
+Group=meetroom
+WorkingDirectory=/opt/meetroom/app
+EnvironmentFile=/etc/meetroom/meetroom.env
+ExecStart=/usr/bin/node src/server.js
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=15
+# каталоги состояния создаёт и выдаёт пользователю сам systemd
+StateDirectory=meetroom
+StateDirectoryMode=0750
+Environment=DB_FILE=/var/lib/meetroom/meetroom.db BACKUP_DIR=/var/backups/meetroom
+
+# ---- Ужесточение (проверяется: systemd-analyze security meetroom) ----
+NoNewPrivileges=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=false
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+UMask=0077
+# ресурсные лимиты
+MemoryMax=256M
+TasksMax=128
+LimitNOFILE=4096
+
+[Install]
+WantedBy=multi-user.target

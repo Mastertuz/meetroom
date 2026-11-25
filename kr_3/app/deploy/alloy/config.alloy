@@ -1,0 +1,43 @@
+// Журналы контейнеров проекта → Loki. Уровень и тип записи извлекаются из JSON и становятся метками
+// (меток мало: id запроса и пользователя остаются в теле записи, иначе число рядов взорвётся).
+discovery.docker "containers" {
+	host = "unix:///var/run/docker.sock"
+
+	filter {
+		name   = "label"
+		values = ["com.docker.compose.project=" + sys.env("COMPOSE_PROJECT")]
+	}
+}
+
+discovery.relabel "containers" {
+	targets = discovery.docker.containers.targets
+
+	rule {
+		source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+		target_label  = "service"
+	}
+}
+
+loki.source.docker "containers" {
+	host       = "unix:///var/run/docker.sock"
+	targets    = discovery.relabel.containers.output
+	labels     = {project = sys.env("COMPOSE_PROJECT")}
+	forward_to = [loki.process.json.receiver]
+}
+
+loki.process "json" {
+	stage.json {
+		expressions = {level = "level", msg = "msg"}
+	}
+
+	stage.labels {
+		values = {level = "", msg = ""}
+	}
+	forward_to = [loki.write.default.receiver]
+}
+
+loki.write "default" {
+	endpoint {
+		url = "http://loki:3100/loki/api/v1/push"
+	}
+}

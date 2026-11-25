@@ -1,4 +1,4 @@
-# CI/CD MeetRoom: проверка → сборка и сканирование образа → публикация → выкладка на сервер по тегу v*.
+# CI/CD MeetRoom 3.0: качество кода и тесты → сборка, сканирование, SBOM → тестовый стенд → публикация → выкладка на сервер по тегу v*.
 # Те же шаги можно выполнить локально: app/scripts/ci-local.sh
 name: ci
 
@@ -24,23 +24,27 @@ jobs:
     runs-on: ubuntu-24.04
     defaults:
       run:
-        working-directory: kr_2/app
+        working-directory: kr_3/app
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: kr_2/app/package-lock.json
+          cache-dependency-path: kr_3/app/package-lock.json
       - run: npm ci
-      - name: Модульные и интеграционные тесты, покрытие
+      - name: Стиль и сложность кода
+        run: npm run lint
+      - name: Модульные и интеграционные тесты, пороги покрытия
         run: npm run coverage
-      - name: Документация API валидна, контраст интерфейса соответствует WCAG AA
+      - name: Порог производительности
+        run: npm run perf:gate
+      - name: Документация и схема БД актуальны, контраст соответствует WCAG AA
         run: |
-          ruby -ryaml -e 'YAML.load_file("docs/openapi.yaml"); puts "openapi.yaml: OK"'
+          npm run docs:check
           npm run check:contrast
-      - name: Уязвимости зависимостей (только прод)
-        run: npm audit --omit=dev --audit-level=high
+      - name: Уязвимости зависимостей
+        run: npm audit --audit-level=high
       - name: Синтаксис shell-скриптов
         run: for f in deploy/*.sh; do bash -n "$f"; done
       - name: Конфигурация compose валидна
@@ -50,14 +54,18 @@ jobs:
           docker compose config -q
 
   prometheus-rules:
-    name: Правила оповещений
+    name: Правила оповещений и сбор журналов
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - name: promtool test rules
         run: |
-          docker run --rm --entrypoint promtool -v "$PWD/kr_2/app/deploy/prometheus:/etc/prometheus:ro" \
+          docker run --rm --entrypoint promtool -v "$PWD/kr_3/app/deploy/prometheus:/etc/prometheus:ro" \
             prom/prometheus:v2.55.1 test rules /etc/prometheus/alerts.test.yml
+      - name: конфигурация Alloy и Alertmanager
+        run: |
+          docker run --rm -v "$PWD/kr_3/app/deploy/alloy:/c:ro" grafana/alloy:v1.5.1 fmt --test /c/config.alloy
+          docker run --rm --entrypoint amtool -v "$PWD/kr_3/app/deploy/alertmanager:/c:ro" prom/alertmanager:v0.27.0 check-config /c/alertmanager.yml
 
   image:
     name: "Образ: сборка, сканирование, дымовой тест"
@@ -68,7 +76,7 @@ jobs:
       packages: write
     defaults:
       run:
-        working-directory: kr_2/app
+        working-directory: kr_3/app
     outputs:
       version: ${{ steps.meta.outputs.version }}
     steps:
@@ -87,7 +95,13 @@ jobs:
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.58.1 \
             image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --quiet \
             "$IMAGE:${{ steps.meta.outputs.version }}"
-      - name: Поднимаем стенд и гоняем смоук-тест
+      - name: Состав образа (SBOM, CycloneDX)
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.58.1 \
+            image --format cyclonedx --quiet "$IMAGE:${{ steps.meta.outputs.version }}" > sbom.json
+      - uses: actions/upload-artifact@v4
+        with: { name: sbom, path: kr_3/app/sbom.json }
+      - name: Тестовый стенд и смоук-тест
         env:
           MEETROOM_IMAGE: ${{ env.IMAGE }}
           MEETROOM_TAG: ${{ steps.meta.outputs.version }}
@@ -98,7 +112,11 @@ jobs:
           ./deploy/gen-selfsigned.sh localhost
           docker compose up -d --wait --wait-timeout 90 app nginx backup
           ADMIN_PASSWORD="$(sed -n 's/^ADMIN_PASSWORD=//p' .env)" CURL_OPTS=-k \
-            ./deploy/smoke.sh https://localhost:8443 http://localhost:8080
+            EXPECT_VERSION="$MEETROOM_TAG" ./deploy/smoke.sh https://localhost:8443 http://localhost:8080
+      - name: Нагрузочная проверка тестового стенда (k6)
+        run: |
+          docker run --rm -i --network meetroom_public -e BASE=https://nginx:8443 -e PROFILE=smoke -e THINK=0.3 \
+            grafana/k6:0.55.0 run - < tests/load/k6.js
       - name: Логи при падении
         if: failure()
         run: docker compose logs --tail 100
@@ -126,6 +144,6 @@ jobs:
         run: |
           set -euo pipefail
           # обновляем файлы релиза; .env, сертификаты, секреты и состояние выкладки не в git, поэтому не затрагиваются
-          rsync -a kr_2/app/ "$DEPLOY_DIR"/
+          rsync -a kr_3/app/ "$DEPLOY_DIR"/
           cd "$DEPLOY_DIR"
           HTTP_PORT="${HTTP_PORT:-8080}" HTTPS_PORT="${HTTPS_PORT:-8443}" CURL_OPTS=-k ./deploy/deploy.sh "$VERSION"

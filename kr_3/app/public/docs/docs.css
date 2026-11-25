@@ -1,0 +1,9 @@
+/* Страница документации API: дополняет общий style.css */
+.op { border-top: 1px solid var(--border); padding: 8px 0; }
+.op summary { cursor: pointer; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.op pre { overflow-x: auto; background: var(--bg); padding: 10px; border-radius: 6px; max-height: 320px; }
+.op code { overflow-wrap: anywhere; }
+.m { font-weight: 700; min-width: 64px; }
+.m.get { color: var(--ok); }
+.m.post, .m.put, .m.patch { color: var(--accent); }
+.m.delete { color: var(--danger); }

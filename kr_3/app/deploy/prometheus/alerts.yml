@@ -1,0 +1,90 @@
+groups:
+  - name: meetroom
+    rules:
+      - alert: MeetRoomDown
+        expr: up{job="meetroom"} == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "MeetRoom недоступен"
+          description: "Prometheus не может получить метрики приложения более 1 минуты."
+
+      - alert: MeetRoomHighErrorRate
+        expr: |
+          sum(rate(http_requests_total{status=~"5.."}[5m]))
+            / clamp_min(sum(rate(http_requests_total[5m])), 1e-9) > 0.05
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: "Более 5% запросов завершаются ошибкой 5xx"
+
+      - alert: MeetRoomSlowResponses
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{route!~".*/auth/(login|register)"}[5m]))) > 0.5
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "p95 времени ответа выше 500 мс (без входа/регистрации — они намеренно медленные из-за scrypt)"
+
+      - alert: MeetRoomManyAuthFailures
+        expr: sum(increase(http_requests_total{route=~".*/auth/login",status="401"}[10m])) > 50
+        labels: { severity: warning }
+        annotations:
+          summary: "Более 50 неудачных входов за 10 минут — возможен подбор паролей"
+
+      - alert: MeetRoomBackupStale
+        expr: meetroom_backup_age_seconds > 2 * 21600 or meetroom_backup_age_seconds < 0
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: "Резервная копия БД старше 12 часов или отсутствует"
+
+      - alert: MeetRoomHighMemory
+        expr: process_resident_memory_bytes > 200 * 1024 * 1024
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "Процесс использует более 200 МБ (лимит контейнера 256 МБ)"
+
+      - alert: MeetRoomAccountsLocked
+        expr: sum(increase(meetroom_events_total{event="user.locked"}[15m])) >= 3
+        labels: { severity: warning }
+        annotations:
+          summary: "За 15 минут заблокировано 3 и более входов — вероятен распределённый подбор паролей"
+
+      - alert: MeetRoomTokenReuse
+        expr: increase(meetroom_events_total{event="session.reuse_detected"}[10m]) > 0
+        labels: { severity: critical }
+        annotations:
+          summary: "Повторно использован refresh-токен — возможна кража сессии"
+
+      - alert: MeetRoomEventLoopLag
+        expr: nodejs_eventloop_lag_p99_seconds > 0.2
+        for: 2m
+        labels: { severity: warning }
+        annotations:
+          summary: "Цикл событий задерживается более чем на 200 мс: тяжёлая операция блокирует остальные запросы"
+
+      - alert: MeetRoomSlowQueries
+        expr: increase(db_slow_queries_total[10m]) > 20
+        labels: { severity: warning }
+        annotations:
+          summary: "Более 20 медленных запросов к БД за 10 минут"
+
+      - alert: MeetRoomHighCpu
+        expr: rate(process_cpu_seconds_total{job="meetroom"}[5m]) > 0.85
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "Процесс занимает более 85% ядра (один поток JavaScript близок к пределу)"
+
+      # Аномалия: нагрузка вне «3 сигм» от своего среднего за сутки (порог не задан числом, а вычисляется из истории)
+      - alert: MeetRoomTrafficAnomaly
+        expr: |
+          abs(sum(rate(http_requests_total[5m])) - avg_over_time(sum(rate(http_requests_total[5m]))[1d:5m]))
+            > 3 * stddev_over_time(sum(rate(http_requests_total[5m]))[1d:5m])
+          and sum(rate(http_requests_total[5m])) > 1
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "Число запросов отклонилось от обычного более чем на 3 стандартных отклонения"

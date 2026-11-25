@@ -1,0 +1,599 @@
+{
+  "info": {
+    "name": "MeetRoom API 3.0.0",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "token",
+      "value": ""
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Вход и сессии",
+      "item": [
+        {
+          "name": "Регистрация (роль всегда user)",
+          "request": {
+            "method": "POST",
+            "url": "{{base}}/api/v1/auth/register",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"anna@corp.ru\",\n  \"name\": \"строка\",\n  \"password\": \"строка\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Вход",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"token\", pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{base}}/api/v1/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"строка\",\n  \"password\": \"строка\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Текущий пользователь",
+          "request": {
+            "method": "GET",
+            "url": "{{base}}/api/v1/auth/me"
+          }
+        },
+        {
+          "name": "Обновить access-токен (refresh-токен одноразовый, повторное использование отзывает сессию)",
+          "request": {
+            "method": "POST",
+            "url": "{{base}}/api/v1/auth/refresh"
+          }
+        },
+        {
+          "name": "Выйти на этом устройстве",
+          "request": {
+            "method": "POST",
+            "url": "{{base}}/api/v1/auth/logout"
+          }
+        },
+        {
+          "name": "Выйти на всех устройствах",
+          "request": {
+            "method": "POST",
+            "url": "{{base}}/api/v1/auth/logout-all"
+          }
+        },
+        {
+          "name": "Мои действующие сессии (устройства)",
+          "request": {
+            "method": "GET",
+            "url": "{{base}}/api/v1/auth/sessions"
+          }
+        },
+        {
+          "name": "Завершить выбранную сессию",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base}}/api/v1/auth/sessions/:id"
+          }
+        },
+        {
+          "name": "Сменить пароль (остальные сессии завершаются)",
+          "request": {
+            "method": "POST",
+            "url": "{{base}}/api/v1/auth/password",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"строка\",\n  \"newPassword\": \"строка\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Комнаты",
+      "item": [
+        {
+          "name": "Список комнат (фильтры, поиск, сортировка, пагинация)",
+          "request": {
+            "method": "GET",
+            "url": "{{base}}/api/v1/rooms",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Создать комнату (admin)",
+          "request": {
+            "method": "POST",
+            "url": "{{base}}/api/v1/rooms",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"строка\",\n  \"capacity\": 1,\n  \"floor\": -5,\n  \"description\": \"строка\",\n  \"equipment\": [\n    {\n      \"code\": \"строка\",\n      \"quantity\": 1\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Комната по id (ETag, поддерживает If-None-Match)",
+          "request": {
+            "method": "GET",
+            "url": "{{base}}/api/v1/rooms/:id",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Изменить комнату (admin); If-Match защищает от потерянного обновления",
+          "request": {
+            "method": "PATCH",
+            "url": "{{base}}/api/v1/rooms/:id",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"строка\",\n  \"capacity\": 1,\n  \"floor\": -5,\n  \"description\": \"строка\",\n  \"equipment\": [\n    {\n      \"code\": \"строка\",\n      \"quantity\": 1\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Удалить комнату (мягкое удаление, admin)",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base}}/api/v1/rooms/:id"
+          }
+        },
+        {
+          "name": "Заменить набор оборудования комнаты (admin, идемпотентно)",
+          "request": {
+            "method": "PUT",
+            "url": "{{base}}/api/v1/rooms/:id/equipment",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"equipment\": [\n    {\n      \"code\": \"строка\",\n      \"quantity\": 1\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Занятость комнаты на день",
+          "request": {
+            "method": "GET",
+            "url": "{{base}}/api/v1/rooms/:id/schedule"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Оборудование",
+      "item": [
+        {
+          "name": "Справочник оборудования",
+          "request": {
+            "method": "GET",
+            "url": "{{base}}/api/v1/equipment",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Добавить оборудование (admin)",
+          "request": {
+            "method": "POST",
+            "url": "{{base}}/api/v1/equipment",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"flipchart\",\n  \"name\": \"строка\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Удалить оборудование (admin); 409, если назначено комнатам",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base}}/api/v1/equipment/:id"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Бронирования",
+      "item": [
+        {
+          "name": "Создать бронь (с участниками); поддерживает Idempotency-Key",
+          "request": {
+            "method": "POST",
+            "url": "{{base}}/api/v1/bookings",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomId\": 2,\n  \"title\": \"Планёрка\",\n  \"start\": \"2026-09-22T10:00\",\n  \"end\": \"2026-09-22T11:00\",\n  \"participantIds\": [\n    1\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Мои брони (как организатора)",
+          "request": {
+            "method": "GET",
+            "url": "{{base}}/api/v1/bookings/my"
+          }
+        },
+        {
+          "name": "Встречи, на которые меня пригласили",
+          "request": {
+            "method": "GET",
+            "url": "{{base}}/api/v1/bookings/invitations"
+          }
+        },
+        {
+          "name": "Создать еженедельную серию (целиком или никак)",
+          "request": {
+            "method": "POST",
+            "url": "{{base}}/api/v1/bookings/series",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomId\": 2,\n  \"title\": \"Планёрка\",\n  \"start\": \"2026-09-22T10:00\",\n  \"end\": \"2026-09-22T11:00\",\n  \"participantIds\": [\n    1\n  ],\n  \"weeks\": 2\n}"
+            }
+          }
+        },
+        {
+          "name": "Отменить будущие брони серии",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base}}/api/v1/bookings/series/:id"
+          }
+        },
+        {
+          "name": "Бронь (организатор, участник или администратор)",
+          "request": {
+            "method": "GET",
+            "url": "{{base}}/api/v1/bookings/:id"
+          }
+        },
+        {
+          "name": "Перенести или изменить бронь (организатор или администратор)",
+          "request": {
+            "method": "PATCH",
+            "url": "{{base}}/api/v1/bookings/:id",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roomId\": 1,\n  \"title\": \"строка\",\n  \"start\": \"2026-09-22T10:00\",\n  \"end\": \"2026-09-22T11:00\",\n  \"participantIds\": [\n    1\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Отменить бронь",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base}}/api/v1/bookings/:id"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Пользователи",
+      "item": [
+        {
+          "name": "Поиск сотрудников для приглашения (только id и имя, от 2 символов, до 10 результатов)",
+          "request": {
+            "method": "GET",
+            "url": "{{base}}/api/v1/users"
+          }
+        },
+        {
+          "name": "Выгрузить свои данные (JSON)",
+          "request": {
+            "method": "GET",
+            "url": "{{base}}/api/v1/users/me/export"
+          }
+        },
+        {
+          "name": "Удалить учётную запись (обезличивание, отмена будущих броней)",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base}}/api/v1/users/me",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"строка\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Уведомления",
+      "item": [
+        {
+          "name": "Мои уведомления",
+          "request": {
+            "method": "GET",
+            "url": "{{base}}/api/v1/notifications"
+          }
+        },
+        {
+          "name": "Пометить все прочитанными",
+          "request": {
+            "method": "POST",
+            "url": "{{base}}/api/v1/notifications/read-all"
+          }
+        },
+        {
+          "name": "Пометить прочитанным",
+          "request": {
+            "method": "PATCH",
+            "url": "{{base}}/api/v1/notifications/:id",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isRead\": true\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Отзывы",
+      "item": [
+        {
+          "name": "Оставить отзыв",
+          "request": {
+            "method": "POST",
+            "url": "{{base}}/api/v1/feedback",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rating\": 1,\n  \"category\": \"bug\",\n  \"message\": \"строка\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Мои отзывы и ответы на них",
+          "request": {
+            "method": "GET",
+            "url": "{{base}}/api/v1/feedback/my"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Активность",
+      "item": [
+        {
+          "name": "Сообщить о действии в интерфейсе (белый список событий; DNT и Sec-GPC учитываются)",
+          "request": {
+            "method": "POST",
+            "url": "{{base}}/api/v1/activity",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event\": \"view.rooms\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Администрирование",
+      "item": [
+        {
+          "name": "Активность пользователей за период (admin)",
+          "request": {
+            "method": "GET",
+            "url": "{{base}}/api/v1/admin/activity"
+          }
+        },
+        {
+          "name": "Учётные записи (admin)",
+          "request": {
+            "method": "GET",
+            "url": "{{base}}/api/v1/admin/users"
+          }
+        },
+        {
+          "name": "Сменить роль или заблокировать (admin)",
+          "request": {
+            "method": "PATCH",
+            "url": "{{base}}/api/v1/admin/users/:id",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"user\",\n  \"isActive\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Отзывы и сводка оценок (admin)",
+          "request": {
+            "method": "GET",
+            "url": "{{base}}/api/v1/admin/feedback"
+          }
+        },
+        {
+          "name": "Изменить статус отзыва и ответить автору (admin)",
+          "request": {
+            "method": "PATCH",
+            "url": "{{base}}/api/v1/admin/feedback/:id",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"new\",\n  \"reply\": \"строка\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Статистика загрузки (admin)",
+          "request": {
+            "method": "GET",
+            "url": "{{base}}/api/v1/admin/stats"
+          }
+        },
+        {
+          "name": "Журнал аудита (admin)",
+          "request": {
+            "method": "GET",
+            "url": "{{base}}/api/v1/admin/audit"
+          }
+        },
+        {
+          "name": "Состояние БД — версия схемы, объёмы, сроки хранения (admin)",
+          "request": {
+            "method": "GET",
+            "url": "{{base}}/api/v1/admin/db"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Эксплуатация",
+      "item": [
+        {
+          "name": "Liveness — процесс жив",
+          "request": {
+            "method": "GET",
+            "url": "{{base}}/api/health",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Readiness — БД доступна, схема применена",
+          "request": {
+            "method": "GET",
+            "url": "{{base}}/api/ready",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Метрики Prometheus (токен сборщика METRICS_TOKEN или JWT администратора)",
+          "request": {
+            "method": "GET",
+            "url": "{{base}}/metrics"
+          }
+        }
+      ]
+    }
+  ]
+}
