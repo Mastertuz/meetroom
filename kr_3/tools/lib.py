@@ -127,9 +127,9 @@ def picture(s, path, x, y, w, h, crop_bottom=0, alt=''):
     p._element.nvPicPr.cNvPr.set('descr', alt)
     return p
 
-def save(path):
+def save(path, parts=None):
     P14 = 'http://schemas.microsoft.com/office/powerpoint/2010/main'
-    parts = [('Введение', 2), ('Основа: практики 16–19', 5), ('Доверие: практики 20–22', 3), ('Качество: практики 23–25', 3), ('Работа: практики 26–28', 3), ('Люди и итоги: практики 29–32', 3)]
+    parts = parts or [('Введение', 2), ('Основа: практики 16–19', 5), ('Доверие: практики 20–22', 3), ('Качество: практики 23–25', 3), ('Работа: практики 26–28', 3), ('Люди и итоги: практики 29–32', 3)]
     sl = prs.part._element.find('.//{%s}sectionLst' % P14)
     if sl is not None:  # разделы исходной презентации заменяются своими
         for c in list(sl): sl.remove(c)

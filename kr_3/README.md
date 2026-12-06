@@ -8,7 +8,14 @@
 | Протоколы замеров, сканирований, учений, снимки | `evidence/` |
 | Сборка отчётов и презентации | `reports/src/build.py`, `tools/build_deck.py` |
 
+## Документация
+
+[Код](app/docs/CODE.md) · [Функционал](app/docs/FEATURES.md) · [Тестовые примеры](app/docs/EXAMPLES.md) · [Справка по слайдам](app/docs/SLIDES_FACTS.md) · [API](app/docs/API.md)
+
 ## Запуск
+
+Быстро, с демо-данными: `cd app && docker compose -f docker-compose.demo.yml up --build` → http://localhost:3000 (учётные записи — в [корневом README](../README.md)).
+
 
 ```bash
 cd app && npm ci && npm start            # http://localhost:3000, документация API — /docs/
@@ -17,7 +24,9 @@ npm run coverage                         # тесты и пороги покры
 scripts/ci-local.sh                      # весь конвейер (нужен Docker)
 ```
 
-Стенд: `deploy/init-env.sh`, `deploy/gen-selfsigned.sh localhost`, `deploy/deploy.sh 3.0.0`; мониторинг — `docker compose --profile monitoring up -d` (перед этим `export GRAFANA_PASSWORD=…` из `.env`).
+## Стенд
+
+Как на сервере (nginx с HTTPS, копии, мониторинг), из каталога `app`: `deploy/init-env.sh`, `deploy/gen-selfsigned.sh localhost`, `deploy/deploy.sh 3.0.0`; мониторинг — `docker compose --profile monitoring up -d` (перед этим `export GRAFANA_PASSWORD=…` из `.env`).
 
 ## Что нового против 2.0
 

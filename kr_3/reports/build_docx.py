@@ -88,7 +88,7 @@ def style(path):
 
 def build(md):
     out = md.with_suffix('.docx')
-    subprocess.run(['pandoc', str(md), '-f', 'gfm+pipe_tables', '-o', str(out), '--resource-path', str(ROOT), '--wrap=none'], check=True)
+    subprocess.run(['pandoc', str(md), '-f', 'gfm+pipe_tables', '-o', str(out), '--resource-path', f'{md.parent}:{ROOT}', '--wrap=none'], check=True)
     style(out)
     print('OK', out.name)
 

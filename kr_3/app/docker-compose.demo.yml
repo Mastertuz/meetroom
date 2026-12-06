@@ -1,0 +1,18 @@
+# Быстрый запуск для проверки: одно приложение с демо-данными, без nginx и TLS.
+#   docker compose -f docker-compose.demo.yml up --build    →  http://localhost:3000
+# Демо-вход: администратор admin@meetroom.local / Admin12345; сотрудники anna@corp.ru, boris@corp.ru, vera@corp.ru / Demo12345
+# Пароли — только для демонстрации на локальном компьютере.
+services:
+  app:
+    build: .
+    ports: ["3000:3000"]
+    environment:
+      JWT_SECRET: demo-secret-only-for-local-check-0123456789
+      ADMIN_PASSWORD: Admin12345
+      COOKIE_SECURE: "0"
+      LOGIN_MAX_ATTEMPTS: "100"
+      DB_FILE: /data/meetroom.db
+    command: ["sh", "-c", "node scripts/dev-seed.js && node src/server.js"]
+    volumes: [demo-data:/data]
+volumes:
+  demo-data:
