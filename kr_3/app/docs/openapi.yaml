@@ -358,7 +358,7 @@ paths:
         - { name: minCapacity, in: query, schema: { type: integer, minimum: 1, maximum: 500 } }
         - { name: floor, in: query, schema: { type: integer } }
         - { name: equipment, in: query, description: 'Коды через запятую; комната должна иметь всё перечисленное', schema: { type: string, example: 'projector,vc' } }
-        - { name: q, in: query, description: Поиск по названию и описанию, schema: { type: string, maxLength: 100 } }
+        - { name: q, in: query, description: 'Поиск по названию, описанию и оборудованию комнаты', schema: { type: string, maxLength: 100 } }
         - { name: sort, in: query, description: 'Поля: name, capacity, floor, id; «-» — по убыванию', schema: { type: string, example: '-capacity,name' } }
         - { name: from, in: query, description: 'Только свободные в интервале (вместе с to)', schema: { type: string, example: '2026-09-22T10:00' } }
         - { name: to, in: query, schema: { type: string, example: '2026-09-22T11:00' } }

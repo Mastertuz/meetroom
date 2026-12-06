@@ -91,8 +91,12 @@ describe('MeetRoom API v1 — расширения второго этапа', (
     });
 
     it('поиск q по названию/описанию; «%» и «_» не работают как шаблоны', async () => {
-      assert.deepEqual((await srv.request('GET', `${V1}/rooms?q=${encodeURIComponent('КОНФЕРЕНЦ')}`)).body.rooms.map((r) => r.name), ['Дельта'], 'регистр кириллицы не важен');
+      assert.deepEqual((await srv.request('GET', `${V1}/rooms?q=${encodeURIComponent('КОНФЕРЕНЦ')}`)).body.rooms.map((r) => r.name), ['Альфа', 'Гамма', 'Дельта'],
+        'регистр кириллицы не важен; найдены «Конференц-зал» в описании, «Конференц-телефон» и «Видеоконференцсвязь» в оборудовании');
       assert.equal((await srv.request('GET', `${V1}/rooms?q=%25`)).body.page.total, 0);
+      // поиск учитывает и оборудование: у «Гаммы» и «Дельты» слова «проектор» нет в описании, но проектор есть
+      const projector = (await srv.request('GET', `${V1}/rooms?q=${encodeURIComponent('ПРОЕКТОР')}`)).body.rooms.map((r) => r.name);
+      for (const name of ['Бета', 'Гамма', 'Дельта']) assert.ok(projector.includes(name), `${name}: ${projector}`);
     });
 
     it('фильтр по этажу и вместимости комбинируется', async () => {

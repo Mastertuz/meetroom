@@ -25,9 +25,12 @@ module.exports = function roomsRepository({ prep }) {
       if (filter.floor !== undefined) { where.push('r.floor = ?'); params.push(filter.floor); }
       if (filter.q) {
         // экранируем спецсимволы LIKE, иначе «%» и «_» в запросе работали бы как шаблоны
-        where.push(`(ulower(r.name) LIKE ? ESCAPE '\\' OR ulower(r.description) LIKE ? ESCAPE '\\')`);
+        // ищем по названию, описанию и названиям оборудования: «проектор» находит все комнаты с проектором
+        where.push(`(ulower(r.name) LIKE ? ESCAPE '\\' OR ulower(r.description) LIKE ? ESCAPE '\\'
+                     OR EXISTS (SELECT 1 FROM room_equipment re JOIN equipment e ON e.id = re.equipment_id
+                                WHERE re.room_id = r.id AND ulower(e.name) LIKE ? ESCAPE '\\'))`);
         const like = `%${filter.q.toLowerCase().replace(/[\\%_]/g, '\\$&')}%`;
-        params.push(like, like);
+        params.push(like, like, like);
       }
       if (filter.codes.length) {
         where.push(`(SELECT COUNT(*) FROM room_equipment re JOIN equipment e ON e.id = re.equipment_id
