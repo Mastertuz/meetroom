@@ -76,3 +76,21 @@ export const plural = (n, one, few, many) => {
   if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
   return many;
 };
+
+/**
+ * На телефоне таблицы показываются карточками: у каждой ячейки слева подпись столбца.
+ * Подписи берутся из заголовка таблицы и проставляются автоматически при любом обновлении строк.
+ */
+export function autoLabelTables(root = document) {
+  const label = (table) => {
+    const heads = [...table.querySelectorAll('thead th')].map((th) => th.textContent.trim());
+    for (const tr of table.querySelectorAll('tbody tr')) {
+      [...tr.children].forEach((td, i) => { if (heads[i] && !td.dataset.label) td.dataset.label = heads[i]; });
+    }
+  };
+  root.querySelectorAll('table.table').forEach(label);
+  new MutationObserver((records) => {
+    const tables = new Set(records.map((r) => r.target.closest?.('table.table')).filter(Boolean));
+    tables.forEach(label);
+  }).observe(root.body ?? root, { childList: true, subtree: true });
+}

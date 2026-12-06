@@ -7,6 +7,9 @@ import {
   $, $$, el, show, toast, guarded, confirmDialog, fmtDate, nowStr, nextWorkday, toMin, fromMin, plural,
 } from './dom.js';
 import { renderTimeline, freeWindows } from './timeline.js';
+import { setValue } from './pickers.js';
+import { createSearchFilters } from './filters.js';
+import { installValidation } from './validate.js';
 
 const state = { authMode: 'login', equipment: [], chosenEquip: new Set(), rooms: { items: [], total: 0 }, lastSearch: null, view: null };
 const VIEWS = ['rooms', 'my', 'invites', 'profile', 'admin'];
@@ -54,6 +57,7 @@ function showView(view) {
 }
 
 async function logout() {
+  if (!(await confirmDialog('Выйти из учётной записи на этом устройстве?', 'Выйти'))) return;
   await api('POST', '/auth/logout').catch(() => {}); // даже без сети выходим на этом устройстве
   client.setSession(null);
 }
@@ -63,7 +67,7 @@ function resetUi() {
   state.chosenEquip.clear();
   state.equipment = [];
   state.lastSearch = null;
-  $('#searchForm').reset();
+  filters.reset();
   $$('dialog[open]').forEach((d) => d.close());
   closeBell();
   history.replaceState(null, '', location.pathname);
@@ -96,9 +100,14 @@ async function submitAuth() {
 }
 
 // ---------- Комнаты ----------
+const filters = createSearchFilters({
+  form: () => $('#searchForm'), onSearch: () => searchRooms(true), equipmentCount: () => state.chosenEquip.size,
+  onReset: () => { state.chosenEquip.clear(); renderEquipmentChips(); },
+});
+
 async function initRooms() {
   const f = $('#searchForm');
-  if (!f.date.value) f.date.value = nextWorkday();
+  if (!f.date.value) setValue(f.date, nextWorkday());
   if (state.equipment.length === 0) {
     state.equipment = (await api('GET', '/equipment')).equipment;
     renderEquipmentChips();
@@ -130,7 +139,8 @@ function roomQuery(offset) {
 
 async function searchRooms(reset = true) {
   const f = $('#searchForm');
-  if (!f.date.value) f.date.value = nextWorkday();
+  if (!f.date.value) setValue(f.date, nextWorkday());
+  filters.updateCount();
   if (f.onlyFree.checked && f.to.value <= f.from.value) throw new Error('Время окончания должно быть позже начала');
   state.lastSearch = { date: f.date.value, from: f.from.value, to: f.to.value };
   const offset = reset ? 0 : state.rooms.items.length;
@@ -181,7 +191,7 @@ async function openBooking(room, booking = null) {
   const s = booking
     ? { date: booking.start.slice(0, 10), from: booking.start.slice(11), to: booking.end.slice(11) }
     : (state.lastSearch || { date: nextWorkday(), from: '10:00', to: '11:00' });
-  f.date.value = s.date; f.from.value = s.from; f.to.value = s.to;
+  setValue(f.date, s.date); f.from.value = s.from; f.to.value = s.to;
   if (booking) f.title.value = booking.title;
   $('#bookTitle').textContent = booking ? `Перенос: ${room.name}` : `Бронирование: ${room.name}`;
   $('#bookSubmit').textContent = booking ? 'Сохранить' : 'Забронировать';
@@ -208,6 +218,7 @@ function drawTimeline() {
   const f = $('#bookForm');
   const chosen = toMin(f.to.value || '11:00') - toMin(f.from.value || '10:00');
   if (chosen > 0) dlg.duration = chosen;
+  $('#bookDur').sync?.();
   $('#timelineBox').replaceChildren(renderTimeline(dlg.busy, { from: f.from.value, to: f.to.value }, (hhmm) => {
     const dur = Math.max(15, toMin(f.to.value || '11:00') - toMin(f.from.value || '10:00')) || 60;
     f.from.value = hhmm;
@@ -484,9 +495,10 @@ function bindEvents() {
     show($('#authError'), true);
   }));
   $('#logoutBtn').addEventListener('click', guarded(logout));
+  installValidation();
   window.addEventListener('hashchange', route);
 
-  $('#searchForm').addEventListener('submit', guarded(() => searchRooms(true)));
+  filters.bind();
   $('#moreRooms').addEventListener('click', guarded(() => searchRooms(false)));
   $('#moreMy').addEventListener('click', guarded(() => loadMy(false)));
   $('#showAll').addEventListener('change', guarded(() => loadMy(true)));
@@ -495,11 +507,14 @@ function bindEvents() {
   bf.addEventListener('submit', guarded(submitBooking));
   bf.date.addEventListener('change', guarded(refreshSchedule));
   // улучшение по проходу сценариев (ПР30, У-1): при сдвиге начала длительность сохраняется, «До» не нужно править отдельно
-  bf.from.addEventListener('input', () => {
+  bf.from.addEventListener('change', () => {
     if (bf.from.value) bf.to.value = fromMin(Math.min(21 * 60, toMin(bf.from.value) + dlg.duration));
     drawTimeline();
   });
-  bf.to.addEventListener('input', drawTimeline);
+  bf.to.addEventListener('change', () => {
+    if (bf.to.value <= bf.from.value) bf.from.value = fromMin(Math.max(8 * 60, toMin(bf.to.value) - 15));
+    drawTimeline();
+  });
   $('#bookCancel').addEventListener('click', () => $('#bookDialog').close());
   $('#userSearch').addEventListener('input', () => {
     clearTimeout(dlg.searchTimer);
@@ -528,6 +543,7 @@ store.subscribe('unread', renderBadge);
 store.subscribe('online', (online) => show($('#offline'), !online));
 store.subscribe('expired', () => toast('Сессия завершена, войдите снова', true));
 
+filters.setup();
 bindEvents();
 bindProfile();
 bindInsights();

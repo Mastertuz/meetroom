@@ -15,7 +15,7 @@ const globals = (names) => Object.fromEntries(names.map((n) => [n, 'readonly']))
 const NODE = globals(['AbortSignal', 'require', 'module', 'process', '__dirname', 'console', 'Buffer', 'setTimeout', 'setInterval', 'clearInterval', 'clearTimeout', 'URL',
   'URLSearchParams', 'fetch', 'performance', 'Response', 'AbortController', 'DOMException']);
 const BROWSER = globals(['window', 'document', 'location', 'history', 'navigator', 'fetch', 'URL', 'URLSearchParams', 'AbortController', 'crypto', 'Blob',
-  'Node', 'HTMLButtonElement', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval']);
+  'Node', 'HTMLButtonElement', 'Event', 'MutationObserver', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval']);
 
 module.exports = [
   { ignores: ['**/node_modules/**', 'public/docs/**', 'tests/load/k6.js'] },

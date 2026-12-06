@@ -11,6 +11,9 @@
   <link rel="modulepreload" href="/js/dom.js">
   <link rel="modulepreload" href="/js/store.js">
   <link rel="modulepreload" href="/js/session.js">
+  <link rel="modulepreload" href="/js/pickers.js">
+  <link rel="modulepreload" href="/js/validate.js">
+  <link rel="modulepreload" href="/js/filters.js">
   <script type="module" src="/js/app.js"></script>
 </head>
 <body>
@@ -42,7 +45,7 @@
         </div>
       </div>
       <span id="userName" class="user-name"></span>
-      <button id="logoutBtn" class="link" type="button">Выйти</button>
+      <button id="logoutBtn" class="logout-btn" type="button">Выйти</button>
     </div>
   </header>
 
@@ -77,28 +80,50 @@
     <section id="roomsView" class="hidden" aria-labelledby="roomsTitle">
       <h1 id="roomsTitle" class="visually-hidden">Поиск переговорной</h1>
       <form id="searchForm" class="card filters" role="search">
-        <div class="filters-main">
-          <label>Дата <input type="date" name="date" required></label>
-          <label>С <input type="time" name="from" step="900" value="10:00" required></label>
-          <label>До <input type="time" name="to" step="900" value="11:00" required></label>
-          <label>Мест не менее <input type="number" name="minCapacity" min="1" max="500" value="1" inputmode="numeric"></label>
-          <label class="grow">Поиск <input type="search" name="q" maxlength="100" placeholder="Название или описание"></label>
+        <div>
+          <div class="filter-title" id="dateTitle">Когда</div>
+          <input type="hidden" name="date" aria-labelledby="dateTitle">
         </div>
-        <fieldset class="chips" aria-label="Оборудование">
-          <legend>Оборудование</legend>
-          <div id="equipmentChips" class="chip-row"></div>
-        </fieldset>
+        <div class="filter-row">
+          <div class="time-pair">
+            <label>С <select name="from" class="time-select"></select></label>
+            <span class="dash" aria-hidden="true">—</span>
+            <label>До <select name="to" class="time-select"></select></label>
+          </div>
+          <div class="dur-chips" id="searchDur" role="group" aria-label="Длительность"></div>
+        </div>
+        <details id="moreFilters" class="more-filters">
+          <summary>Дополнительные фильтры <span id="filterCount" class="count hidden"></span></summary>
+          <div class="filter-row">
+            <div class="field">
+              <span class="field-label" id="capLabel">Сколько человек</span>
+              <div class="stepper">
+                <button type="button" data-step="-1" aria-label="Меньше человек">−</button>
+                <input type="number" name="minCapacity" min="1" max="500" value="1" inputmode="numeric" aria-labelledby="capLabel">
+                <button type="button" data-step="1" aria-label="Больше человек">+</button>
+              </div>
+            </div>
+            <label class="grow">Название или описание <input type="search" name="q" maxlength="100" placeholder="Например, «Бета» или «проектор»"></label>
+            <label class="sort-field">Сортировка
+              <select name="sort">
+                <option value="capacity">Сначала маленькие</option>
+                <option value="-capacity">Сначала большие</option>
+                <option value="name">По названию</option>
+                <option value="floor">По этажу</option>
+              </select>
+            </label>
+          </div>
+          <fieldset class="chips">
+            <legend>Нужное оборудование</legend>
+            <div id="equipmentChips" class="chip-row"></div>
+          </fieldset>
+        </details>
         <div class="filters-foot">
-          <label class="check"><input type="checkbox" name="onlyFree" checked> Только свободные в это время</label>
-          <label>Сортировка
-            <select name="sort">
-              <option value="capacity">По вместимости ↑</option>
-              <option value="-capacity">По вместимости ↓</option>
-              <option value="name">По названию</option>
-              <option value="floor">По этажу</option>
-            </select>
-          </label>
-          <button class="primary" type="submit">Найти</button>
+          <label class="switch"><input type="checkbox" name="onlyFree" checked role="switch"><span class="switch-track" aria-hidden="true"></span>Только свободные в это время</label>
+          <div class="foot-actions">
+            <button type="button" id="resetFilters">Сбросить</button>
+            <button class="primary" type="submit">Найти</button>
+          </div>
         </div>
       </form>
       <p id="roomsSummary" class="muted summary" aria-live="polite"></p>
@@ -195,7 +220,7 @@
         <h2>Справочник оборудования</h2>
         <ul id="equipmentList" class="tag-list"></ul>
         <form id="equipmentForm" class="grid-form">
-          <label>Код <input name="code" required pattern="[a-z][a-z0-9_]+" maxlength="30" placeholder="flipchart" aria-describedby="codeHint" title="Строчные латинские буквы, цифры и «_», первая — буква">
+          <label>Код <input name="code" required pattern="[a-z][a-z0-9_]+" maxlength="30" placeholder="flipchart" aria-describedby="codeHint" data-pattern-msg="Только строчные латинские буквы, цифры и «_», первая — буква">
             <span id="codeHint" class="hint">Строчные латинские буквы, цифры и «_»: flipchart, web_cam</span></label>
           <label>Название <input name="name" required maxlength="60" placeholder="Флипчарт"></label>
           <button class="primary" type="submit">Добавить</button>
@@ -247,11 +272,18 @@
     <form id="bookForm" method="dialog">
       <h2 id="bookTitle">Бронирование</h2>
       <div id="timelineBox"></div>
-      <label>Тема встречи <input name="title" required maxlength="200"></label>
-      <div class="row">
-        <label>Дата <input type="date" name="date" required></label>
-        <label>С <input type="time" name="from" step="900" required></label>
-        <label>До <input type="time" name="to" step="900" required></label>
+      <label>Тема встречи <input name="title" required maxlength="200" placeholder="Например, «Планёрка»"></label>
+      <div class="dlg-section">
+        <div class="filter-title" id="bookDateTitle">Дата</div>
+        <input type="hidden" name="date" aria-labelledby="bookDateTitle">
+      </div>
+      <div class="filter-row dlg-section">
+        <div class="time-pair">
+          <label>С <select name="from" class="time-select"></select></label>
+          <span class="dash" aria-hidden="true">—</span>
+          <label>До <select name="to" class="time-select"></select></label>
+        </div>
+        <div class="dur-chips" id="bookDur" role="group" aria-label="Длительность"></div>
       </div>
       <div id="freeWindows" class="free-windows"></div>
       <label id="repeatField">Повторять
@@ -268,7 +300,7 @@
       <p class="hint">Рабочие дни, 08:00–21:00, шаг 15 минут, от 15 минут до 4 часов.</p>
       <p id="bookError" class="form-error hidden" role="alert"></p>
       <div class="actions">
-        <button type="button" id="bookCancel">Закрыть</button>
+        <button type="button" id="bookCancel" value="cancel">Закрыть</button>
         <button type="submit" class="primary" value="ok" id="bookSubmit">Забронировать</button>
       </div>
     </form>
