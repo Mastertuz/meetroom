@@ -189,7 +189,7 @@ fieldset.chips legend { font-size: .9rem; font-weight: 600; color: var(--muted);
 .chip-row { display: flex; flex-wrap: wrap; gap: .55rem; }
 .chip { position: relative; display: inline-block; }
 .chip input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; cursor: pointer; margin: 0; }
-.chip label { display: inline-flex; align-items: center; margin: 0; min-height: 2.6rem; padding: .35rem 1rem; border: 1.5px solid var(--muted); border-radius: 999px; color: var(--text); cursor: pointer; background: var(--card); font-size: .95rem; font-weight: 600; transition: background .15s, border-color .15s, color .15s; }
+.chip label { display: inline-flex; flex-direction: row; align-items: center; margin: 0; min-height: 2.6rem; padding: .35rem 1rem; border: 1.5px solid var(--muted); border-radius: 999px; color: var(--text); cursor: pointer; background: var(--card); font-size: .95rem; font-weight: 600; transition: background .15s, border-color .15s, color .15s; }
 .chip:hover label { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 .chip input:checked + label { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
 .chip input:checked + label::before { content: "✓\00a0"; }
@@ -217,6 +217,7 @@ fieldset.chips legend { font-size: .9rem; font-weight: 600; color: var(--muted);
 .table th { color: var(--muted); font-weight: 700; font-size: .9rem; }
 .table tbody tr { transition: background .15s; }
 .table tbody tr:hover { background: var(--accent-soft); }
+.table td.nowrap { white-space: nowrap; }
 .row-cancelled td { color: var(--muted); text-decoration: line-through; }
 .actions-cell { white-space: nowrap; display: flex; gap: .5rem; justify-content: flex-end; flex-wrap: wrap; }
 .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: .9rem; margin-bottom: 1rem; }
@@ -291,7 +292,7 @@ label.inline select { width: auto; }
 .feedback-btn:hover:not(:disabled) { background: var(--accent-hover); color: var(--accent-text); }
 
 /* ---------- Адаптивность ---------- */
-@media (max-width: 1100px) {
+@media (max-width: 1360px) {
   .user-name { display: none; }
 }
 @media (max-width: 900px) {

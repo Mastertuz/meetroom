@@ -305,8 +305,8 @@ async function loadMy(reset) {
   for (const b of myState.items) {
     const editable = b.status === 'active' && b.start > now;
     body.append(el('tr', { class: b.status === 'cancelled' ? 'row-cancelled' : '' },
-      el('td', {}, b.roomName), el('td', {}, `${b.title} `, b.seriesId ? el('span', { class: 'tag' }, 'еженедельно') : null), el('td', {}, fmtDate(b.start)),
-      el('td', {}, `${b.start.slice(11)}–${b.end.slice(11)}`),
+      el('td', {}, b.roomName), el('td', {}, `${b.title} `, b.seriesId ? el('span', { class: 'tag' }, 'еженедельно') : null), el('td', { class: 'nowrap' }, fmtDate(b.start)),
+      el('td', { class: 'nowrap' }, `${b.start.slice(11)}–${b.end.slice(11)}`),
       el('td', {}, b.status === 'active' ? 'активна' : 'отменена'),
       el('td', {}, editable ? el('div', { class: 'actions-cell' },
         el('button', { onclick: guarded(() => rescheduleBooking(b)) }, 'Перенести'),
@@ -340,7 +340,7 @@ async function loadInvites() {
   const body = $('#invites');
   body.replaceChildren(...bookings.map((b) => el('tr', {},
     el('td', {}, b.title), el('td', {}, b.organizer?.name ?? ''), el('td', {}, b.roomName),
-    el('td', {}, fmtDate(b.start)), el('td', {}, `${b.start.slice(11)}–${b.end.slice(11)}`))));
+    el('td', { class: 'nowrap' }, fmtDate(b.start)), el('td', { class: 'nowrap' }, `${b.start.slice(11)}–${b.end.slice(11)}`))));
   show($('#invitesEmpty'), bookings.length === 0);
 }
 
